@@ -1,0 +1,2953 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TerzoTempo — Calcetto Career & Match Manager</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            pitch: {
+              bg: '#0b1a14',
+              card: '#132a20',
+              cardHover: '#193629',
+              border: '#234737',
+              neon: '#22c55e',
+              lime: '#84cc16',
+              accent: '#10b981',
+            }
+          },
+          boxShadow: {
+            neon: '0 0 20px rgba(34, 197, 94, 0.25)',
+            card: '0 10px 30px -10px rgba(0, 0, 0, 0.55)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #0b1a14;
+      color: #ecfdf5;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .pitch-field {
+      background:
+        radial-gradient(circle at 50% 50%, rgba(34, 197, 94, 0.14) 0%, transparent 65%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.025) 0px,
+          rgba(255, 255, 255, 0.025) 36px,
+          rgba(0, 0, 0, 0.08) 36px,
+          rgba(0, 0, 0, 0.08) 72px
+        ),
+        linear-gradient(180deg, #0f291e 0%, #0b1e16 100%);
+      border: 2px solid rgba(167, 243, 208, 0.25);
+      position: relative;
+    }
+
+    .pitch-line-center {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: 1.5px;
+      background: rgba(167, 243, 208, 0.22);
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    .pitch-circle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 96px;
+      height: 96px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(167, 243, 208, 0.22);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .decicard {
+      position: relative;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .decicard:hover {
+      transform: translateY(-3px);
+    }
+
+    @keyframes fcShimmerSweep {
+      0% { transform: translateX(-135%) skewX(-22deg); }
+      60%, 100% { transform: translateX(240%) skewX(-22deg); }
+    }
+
+    @keyframes fcPulseGlow {
+      0%, 100% { filter: brightness(1) saturate(1.05); }
+      50% { filter: brightness(1.1) saturate(1.22); }
+    }
+
+    .decicard::after {
+      content: '';
+      position: absolute;
+      inset: -20%;
+      width: 55%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+      pointer-events: none;
+      z-index: 2;
+      animation: fcShimmerSweep 4.8s ease-in-out infinite;
+    }
+
+    .card-bronze {
+      background: linear-gradient(145deg, #5c3a21 0%, #8c5832 45%, #3d2514 100%);
+      border: 1.5px solid #d99b66;
+      box-shadow: 0 12px 24px -8px rgba(140, 88, 50, 0.45);
+    }
+
+    .card-silver {
+      background: linear-gradient(145deg, #475569 0%, #94a3b8 48%, #334155 100%);
+      border: 1.5px solid #e2e8f0;
+      box-shadow: 0 12px 24px -8px rgba(148, 163, 184, 0.45);
+    }
+
+    .card-gold {
+      background: linear-gradient(145deg, #854d0e 0%, #eab308 48%, #a16207 100%);
+      border: 1.5px solid #fef08a;
+      box-shadow: 0 12px 28px -6px rgba(234, 179, 8, 0.5);
+    }
+
+    .card-totw {
+      background: linear-gradient(155deg, #09140f 0%, #14532d 52%, #052e16 100%);
+      border: 1.5px solid #4ade80;
+      box-shadow: 0 14px 30px -6px rgba(34, 197, 94, 0.55);
+    }
+
+    .card-fc-hero {
+      background:
+        radial-gradient(circle at 80% 15%, rgba(250, 204, 21, 0.34), transparent 45%),
+        radial-gradient(circle at 18% 85%, rgba(239, 68, 68, 0.28), transparent 48%),
+        linear-gradient(150deg, #1e1b4b 0%, #7c2d12 52%, #451a03 100%);
+      border: 1.5px solid #fde047;
+      box-shadow: 0 14px 30px -6px rgba(250, 204, 21, 0.38);
+      animation: fcPulseGlow 4.2s ease-in-out infinite;
+    }
+
+    .card-fc-neon {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.32), transparent 48%),
+        radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.32), transparent 50%),
+        linear-gradient(155deg, #091224 0%, #0f2942 52%, #1e1035 100%);
+      border: 1.5px solid #67e8f9;
+      box-shadow: 0 14px 30px -6px rgba(34, 211, 238, 0.42);
+      animation: fcPulseGlow 3.8s ease-in-out infinite;
+    }
+
+    .card-fc-crimson {
+      background:
+        radial-gradient(circle at 50% 12%, rgba(251, 191, 36, 0.28), transparent 46%),
+        linear-gradient(155deg, #2a070c 0%, #7f1d1d 52%, #1c0508 100%);
+      border: 1.5px solid #fca5a5;
+      box-shadow: 0 14px 30px -6px rgba(239, 68, 68, 0.45);
+      animation: fcPulseGlow 4.5s ease-in-out infinite;
+    }
+
+    .fc-card-content {
+      position: relative;
+      z-index: 3;
+    }
+
+    .card-silver {
+      background: linear-gradient(145deg, #475569 0%, #94a3b8 48%, #334155 100%);
+      border: 1.5px solid #e2e8f0;
+      box-shadow: 0 12px 24px -8px rgba(148, 163, 184, 0.45);
+    }
+
+    .card-gold {
+      background: linear-gradient(145deg, #854d0e 0%, #eab308 48%, #a16207 100%);
+      border: 1.5px solid #fef08a;
+      box-shadow: 0 12px 28px -6px rgba(234, 179, 8, 0.5);
+    }
+
+    .card-totw {
+      background: linear-gradient(155deg, #09140f 0%, #14532d 52%, #052e16 100%);
+      border: 1.5px solid #4ade80;
+      box-shadow: 0 14px 30px -6px rgba(34, 197, 94, 0.55);
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1a14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #234737;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-pitch-bg text-emerald-50 selection:bg-pitch-neon selection:text-black">
+  <!-- Contenitore notifiche toast -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- Barra superiore stato stanza e ruolo -->
+  <div id="multiuser-bar" class="bg-[#08130e] border-b border-pitch-border px-4 py-2.5 lg:pl-76 text-xs flex flex-wrap items-center justify-between gap-2"></div>
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Sidebar Desktop -->
+    <aside class="hidden lg:flex lg:w-72 lg:flex-col lg:fixed lg:inset-y-0 bg-[#08130e] border-r border-pitch-border p-5 justify-between">
+      <div>
+        <div class="flex items-center gap-3 px-2 mb-6">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-pitch-neon to-pitch-lime flex items-center justify-center text-pitch-bg font-black text-xl shadow-neon">
+            TT
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-black text-xl tracking-tight text-white">Terzo<span class="text-pitch-neon">Tempo</span></span>
+              <span class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-pitch-neon/15 text-pitch-neon border border-pitch-neon/30">LIVE</span>
+            </div>
+            <p id="sidebar-match-meta" class="text-xs text-emerald-300/70 truncate">Giovedì • 20:30 • Campo Aurora</p>
+          </div>
+        </div>
+
+        <nav id="desktop-nav" class="space-y-1.5"></nav>
+      </div>
+
+      <div class="bg-pitch-card border border-pitch-border rounded-2xl p-3.5 space-y-2">
+        <div class="flex items-center justify-between text-xs text-emerald-300/80">
+          <span>Stagione in corso</span>
+          <span class="font-semibold text-pitch-neon">Lega Giovedì</span>
+        </div>
+        <div class="text-sm font-bold text-white">Modalità Carriera Reale</div>
+        <p class="text-xs text-emerald-200/60">Voti, XP, carte, moduli separati, foto e quote campo in un solo posto.</p>
+        <div id="sidebar-room-info" class="pt-2 border-t border-pitch-border text-[10px] text-emerald-300/70 break-all"></div>
+      </div>
+    </aside>
+
+    <!-- Area Contenuto Principale -->
+    <div class="flex-1 lg:pl-72 flex flex-col min-h-screen pb-20 lg:pb-8">
+      <!-- Header Mobile -->
+      <header class="lg:hidden sticky top-0 z-30 bg-[#08130e]/95 backdrop-blur-md border-b border-pitch-border px-4 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-pitch-neon to-pitch-lime flex items-center justify-center text-pitch-bg font-black text-base shadow-neon shrink-0">
+            TT
+          </div>
+          <div class="min-w-0">
+            <div class="font-black text-base tracking-tight text-white leading-none">Terzo<span class="text-pitch-neon">Tempo</span></div>
+            <p id="mobile-header-sub" class="text-[11px] text-emerald-300/70 truncate mt-0.5">Campo Aurora • Giovedì • 5v5</p>
+          </div>
+        </div>
+        <button type="button" onclick="resetDemoData()" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-pitch-card border border-pitch-border text-[11px] font-bold text-emerald-200 hover:text-white transition">
+          Reset
+        </button>
+      </header>
+
+      <main id="app-content" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5"></main>
+    </div>
+  </div>
+
+  <!-- Navigazione Inferiore Mobile -->
+  <nav id="mobile-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#08130e]/95 backdrop-blur-md border-t border-pitch-border grid grid-cols-6 px-1 py-1"></nav>
+  <!-- Navigazione Inferiore Mobile -->
+  <nav id="mobile-nav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#08130e]/95 backdrop-blur-md border-t border-pitch-border flex items-center justify-around px-1 py-1"></nav>
+  <div id="player-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto" onclick="if(event.target===this) closePlayerModal()">
+    <div id="player-modal-card" class="w-full max-w-xl bg-gradient-to-b from-pitch-card to-[#0d1f18] border border-pitch-border rounded-3xl p-5 sm:p-6 shadow-2xl my-auto max-h-[90vh] overflow-y-auto"></div>
+  </div>
+
+  <!-- Modale Conferma -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4" onclick="if(event.target===this) closeConfirmModal()">
+    <div class="w-full max-w-sm bg-pitch-card border border-pitch-border rounded-3xl p-5 shadow-2xl space-y-4">
+      <div>
+        <h3 id="confirm-modal-title" class="text-lg font-black text-white">Conferma rimozione</h3>
+        <p id="confirm-modal-desc" class="text-xs text-emerald-200/75 mt-1">Vuoi davvero procedere?</p>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-[#0b1a14] border border-pitch-border text-xs font-bold text-emerald-200 hover:text-white transition">
+          Annulla
+        </button>
+        <button id="confirm-modal-btn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-black text-white transition">
+          Rimuovi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Costanti e configurazione applicazione
+    const STORAGE_KEY = 'decimatch_v2_full_state';
+    const ROOM_STORAGE_KEY = 'decimatch_v2_room_id';
+    const CLIENT_ID_KEY = 'decimatch_v2_client_id';
+    const CLOUD_CONFIG_STORAGE_KEY = 'decimatch_v2_cloud_config';
+    const ROLES = ['POR', 'DIF', 'CEN', 'ATT'];
+    const WEEKDAYS = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
+
+    const TABS = [
+      { id: 'partita', label: 'Partita', icon: '⚽' },
+      { id: 'carte', label: 'Carte', icon: '🃏' },
+      { id: 'pagelle', label: 'Pagelle', icon: '📝' },
+      { id: 'totw', label: 'TOTW', icon: '🏆' },
+      { id: 'fanta', label: 'Fanta', icon: '👑' },
+      { id: 'cassa', label: 'Cassa', icon: '💶' },
+      { id: 'finepartita', label: 'Fine Partita', icon: '🏁', adminOnly: true },
+    ];
+
+    const FORMATIONS = {
+      5: [
+        { id: '1-2-1', label: '1-2-1 (Rombo)', slots: { POR: 1, DIF: 1, CEN: 2, ATT: 1 } },
+        { id: '2-2', label: '2-2 (Quadrato)', slots: { POR: 1, DIF: 2, CEN: 0, ATT: 2 } },
+        { id: '1-1-2', label: '1-1-2 (Offensivo)', slots: { POR: 1, DIF: 1, CEN: 1, ATT: 2 } },
+        { id: '2-1-1', label: '2-1-1 (Difensivo)', slots: { POR: 1, DIF: 2, CEN: 1, ATT: 1 } },
+        { id: '1-3', label: '1-3 (Punta Unica)', slots: { POR: 1, DIF: 1, CEN: 2, ATT: 1 } }
+      ],
+      7: [
+        { id: '2-3-1', label: '2-3-1', slots: { POR: 1, DIF: 2, CEN: 3, ATT: 1 } },
+        { id: '3-2-1', label: '3-2-1', slots: { POR: 1, DIF: 3, CEN: 2, ATT: 1 } },
+        { id: '2-2-2', label: '2-2-2', slots: { POR: 1, DIF: 2, CEN: 2, ATT: 2 } },
+        { id: '3-1-2', label: '3-1-2', slots: { POR: 1, DIF: 3, CEN: 1, ATT: 2 } },
+        { id: '2-1-3', label: '2-1-3', slots: { POR: 1, DIF: 2, CEN: 1, ATT: 3 } }
+      ],
+      8: [
+        { id: '3-3-1', label: '3-3-1', slots: { POR: 1, DIF: 3, CEN: 3, ATT: 1 } },
+        { id: '3-2-2', label: '3-2-2', slots: { POR: 1, DIF: 3, CEN: 2, ATT: 2 } },
+        { id: '2-4-1', label: '2-4-1', slots: { POR: 1, DIF: 2, CEN: 4, ATT: 1 } },
+        { id: '2-3-2', label: '2-3-2', slots: { POR: 1, DIF: 2, CEN: 3, ATT: 2 } },
+        { id: '3-1-3', label: '3-1-3', slots: { POR: 1, DIF: 3, CEN: 1, ATT: 3 } }
+      ],
+      9: [
+        { id: '3-4-1', label: '3-4-1', slots: { POR: 1, DIF: 3, CEN: 4, ATT: 1 } },
+        { id: '3-3-2', label: '3-3-2', slots: { POR: 1, DIF: 3, CEN: 3, ATT: 2 } },
+        { id: '4-3-1', label: '4-3-1', slots: { POR: 1, DIF: 4, CEN: 3, ATT: 1 } },
+        { id: '3-2-3', label: '3-2-3', slots: { POR: 1, DIF: 3, CEN: 2, ATT: 3 } },
+        { id: '4-2-2', label: '4-2-2', slots: { POR: 1, DIF: 4, CEN: 2, ATT: 2 } }
+      ],
+      10: [
+        { id: '4-4-1', label: '4-4-1', slots: { POR: 1, DIF: 4, CEN: 4, ATT: 1 } },
+        { id: '4-3-2', label: '4-3-2', slots: { POR: 1, DIF: 4, CEN: 3, ATT: 2 } },
+        { id: '3-4-2', label: '3-4-2', slots: { POR: 1, DIF: 3, CEN: 4, ATT: 2 } },
+        { id: '3-3-3', label: '3-3-3', slots: { POR: 1, DIF: 3, CEN: 3, ATT: 3 } },
+        { id: '4-2-3', label: '4-2-3', slots: { POR: 1, DIF: 4, CEN: 2, ATT: 3 } }
+      ],
+      11: [
+        { id: '4-4-2', label: '4-4-2', slots: { POR: 1, DIF: 4, CEN: 4, ATT: 2 } },
+        { id: '4-3-3', label: '4-3-3', slots: { POR: 1, DIF: 4, CEN: 3, ATT: 3 } },
+        { id: '3-5-2', label: '3-5-2', slots: { POR: 1, DIF: 3, CEN: 5, ATT: 2 } },
+        { id: '4-2-3-1', label: '4-2-3-1', slots: { POR: 1, DIF: 4, CEN: 5, ATT: 1 } },
+        { id: '5-3-2', label: '5-3-2', slots: { POR: 1, DIF: 5, CEN: 3, ATT: 2 } }
+      ]
+    };
+
+    function getDefaultCalendarISO() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function formatItalianDateFromISO(isoDate) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return 'Giovedì';
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      if (Number.isNaN(dt.getTime())) return 'Giovedì';
+      return `${WEEKDAYS[dt.getDay()]} ${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+    }
+
+    function sanitizeMapsUrl(rawUrl) {
+      if (!rawUrl || typeof rawUrl !== 'string') return '';
+      const trimmed = rawUrl.trim();
+      if (!trimmed) return '';
+      if (trimmed.startsWith('data:image/')) {
+        return /^data:image\/(png|jpeg|jpg|gif|webp);base64,[a-zA-Z0-9+/=]+$/i.test(trimmed) ? trimmed : '';
+      }
+      const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+      try {
+        const parsed = new URL(withScheme);
+        return (parsed.protocol === 'https:' || parsed.protocol === 'http:') ? parsed.toString() : '';
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getOrCreateClientId() {
+      try {
+        let cid = localStorage.getItem(CLIENT_ID_KEY);
+        if (!cid) {
+          cid = 'user_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+          localStorage.setItem(CLIENT_ID_KEY, cid);
+        }
+        return cid;
+      } catch (_) {
+        return 'user_local';
+      }
+    }
+
+    function getInitialRoomId() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const fromUrl = (params.get('room') || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        if (fromUrl) {
+          localStorage.setItem(ROOM_STORAGE_KEY, fromUrl);
+          return fromUrl;
+        }
+        const saved = (localStorage.getItem(ROOM_STORAGE_KEY) || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        return saved || 'lega-giovedi';
+      } catch (_) {
+        return 'lega-giovedi';
+      }
+    }
+
+    let currentRoomId = getInitialRoomId();
+    const currentUserId = getOrCreateClientId();
+    let syncChannel = null;
+    let isApplyingRemoteState = false;
+    let cloudState = {
+      status: 'offline',
+      enabled: false,
+      db: null,
+      auth: null,
+      user: null,
+      unsubscribe: null,
+      lastError: ''
+    };
+
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        syncChannel = new BroadcastChannel('decimatch_v2_bus');
+        syncChannel.onmessage = (evt) => {
+          const msg = evt?.data;
+          if (!msg || msg.senderId === currentUserId || msg.roomId !== currentRoomId || !msg.payload) return;
+          applySnapshot(msg.payload, 'Sincronizzato in tempo reale');
+        };
+      }
+    } catch (_) {
+      syncChannel = null;
+    }
+
+    window.addEventListener('storage', (evt) => {
+      if (evt.key === STORAGE_KEY && evt.newValue && !isApplyingRemoteState) {
+        try {
+          applySnapshot(JSON.parse(evt.newValue));
+        } catch (_) {}
+      }
+    });
+
+    function normalizePlayer(p) {
+      const ovr = Number(p.ovr) || 60;
+      return {
+        ...p,
+        role2: p.role2 || '',
+        activeRole: p.activeRole || p.role || 'CEN',
+        description: p.description ?? '',
+        note: p.note ?? '',
+        photoUrl: p.photoUrl || '',
+        cardStyle: p.cardStyle || 'auto',
+        ovr,
+        goals: Number(p.goals ?? 0),
+        assists: Number(p.assists ?? 0),
+        mvp: Number(p.mvp ?? 0),
+        status: p.status || 'present',
+        team: p.team || 'green',
+        paid: Boolean(p.paid),
+        fantaCost: Number(p.fantaCost ?? 10),
+        lastRating: Number(p.lastRating ?? 6.5),
+        pac: Number(p.pac ?? ovr),
+        sho: Number(p.sho ?? ovr),
+        pas: Number(p.pas ?? ovr),
+        dri: Number(p.dri ?? ovr),
+        def: Number(p.def ?? ovr),
+        phy: Number(p.phy ?? ovr),
+        por: Number(p.por ?? (p.role === 'POR' ? Math.max(70, ovr) : 45)),
+        sta: Number(p.sta ?? Math.min(99, ovr + 3)),
+        pre: Number(p.pre ?? ovr),
+        agr: Number(p.agr ?? Math.min(99, ovr + 2)),
+        pj: Number(p.pj ?? 5),
+        gc: Number(p.gc ?? 0),
+        gr: Number(p.gr ?? 0),
+        cs: Number(p.cs ?? 1),
+        skin: p.skin || '#f1c27d',
+        hair: p.hair || '#2c1e16',
+        kit: p.kit || (p.team === 'white' ? '#f8fafc' : '#16a34a')
+      };
+    }
+
+    const INITIAL_PLAYERS = [
+      { id: 'p1', name: 'Luca', number: 7, role: 'ATT', role2: 'CEN', activeRole: 'ATT', description: 'Mancino rapido sul secondo palo, sempre vivo in area.', note: 'Doppietta decisiva e ottima intensità.', ovr: 76, xp: 62, goals: 9, assists: 5, mvp: 3, status: 'present', team: 'green', paid: true, fantaCost: 14, lastRating: 8.0, pac: 82, sho: 80, pas: 72, dri: 79, def: 48, phy: 74, por: 40, sta: 78, pre: 77, agr: 68, pj: 10, gc: 0, gr: 0, cs: 2, skin: '#f1c27d', hair: '#4a2c18', kit: '#16a34a' },
+      { id: 'p2', name: 'Ale', number: 11, role: 'CEN', role2: 'ATT', activeRole: 'CEN', description: 'Detta i tempi e strappa palla a metà campo.', note: 'Sempre lucido sotto pressione.', ovr: 74, xp: 45, goals: 6, assists: 8, mvp: 2, status: 'present', team: 'white', paid: false, fantaCost: 13, lastRating: 7.5, pac: 77, sho: 72, pas: 79, dri: 76, def: 66, phy: 72, por: 42, sta: 81, pre: 75, agr: 70, pj: 10, gc: 0, gr: 0, cs: 1, skin: '#8d5524', hair: '#1c1917', kit: '#f8fafc' },
+      { id: 'p3', name: 'Marco', number: 4, role: 'DIF', role2: 'CEN', activeRole: 'DIF', description: 'Roccioso nell’uno contro uno, non molla mai un contrasto.', note: 'Chiusure pulite e leadership dietro.', ovr: 73, xp: 80, goals: 3, assists: 4, mvp: 2, status: 'present', team: 'green', paid: true, fantaCost: 12, lastRating: 7.5, pac: 70, sho: 62, pas: 73, dri: 68, def: 81, phy: 84, por: 45, sta: 79, pre: 74, agr: 86, pj: 9, gc: 0, gr: 0, cs: 3, skin: '#e0ac69', hair: '#2c1e16', kit: '#16a34a' },
+      { id: 'p4', name: 'Ste', number: 2, role: 'DIF', role2: '', activeRole: 'DIF', description: 'Ordinato dietro e pulito nell’uscita palla.', note: 'Pochi fronzoli, tanta sostanza.', ovr: 71, xp: 30, goals: 2, assists: 3, mvp: 1, status: 'present', team: 'white', paid: true, fantaCost: 10, lastRating: 7.0, pac: 72, sho: 58, pas: 71, dri: 67, def: 77, phy: 76, por: 44, sta: 76, pre: 70, agr: 75, pj: 9, gc: 0, gr: 0, cs: 2, skin: '#ffdbac', hair: '#78350f', kit: '#f8fafc' },
+      { id: 'p5', name: 'Matteo', number: 9, role: 'ATT', role2: '', activeRole: 'ATT', description: 'Finalizzatore d’area, letale sulle palle vaganti.', note: 'Buon movimento a tagliare il campo.', ovr: 72, xp: 55, goals: 8, assists: 2, mvp: 1, status: 'present', team: 'green', paid: false, fantaCost: 12, lastRating: 7.0, pac: 75, sho: 78, pas: 65, dri: 73, def: 45, phy: 77, por: 40, sta: 74, pre: 73, agr: 71, pj: 8, gc: 0, gr: 0, cs: 1, skin: '#e0ac69', hair: '#1f2937', kit: '#16a34a' },
+      { id: 'p6', name: 'Fede', number: 8, role: 'CEN', role2: 'DIF', activeRole: 'CEN', description: 'Polmoni d’acciaio e inserimenti senza palla.', note: 'Corre fino all’ultimo minuto.', ovr: 70, xp: 20, goals: 4, assists: 6, mvp: 0, status: 'present', team: 'white', paid: true, fantaCost: 10, lastRating: 6.5, pac: 73, sho: 67, pas: 74, dri: 71, def: 67, phy: 71, por: 42, sta: 82, pre: 69, agr: 68, pj: 8, gc: 0, gr: 0, cs: 2, skin: '#f1c27d', hair: '#92400e', kit: '#f8fafc' },
+      { id: 'p7', name: 'Simba', number: 1, role: 'POR', role2: '', activeRole: 'POR', description: 'Riflessi felini tra i pali e uscite coraggiose.', note: 'Due parate ravvicinate pesantissime.', ovr: 69, xp: 70, goals: 0, assists: 1, mvp: 1, status: 'present', team: 'green', paid: true, fantaCost: 9, lastRating: 7.0, pac: 64, sho: 55, pas: 68, dri: 63, def: 72, phy: 74, por: 82, sta: 73, pre: 76, agr: 66, pj: 9, gc: 18, gr: 5, cs: 3, skin: '#8d5524', hair: '#0f172a', kit: '#16a34a' },
+      { id: 'p8', name: 'Nico', number: 10, role: 'CEN', role2: 'ATT', activeRole: 'CEN', description: 'Fantasia, tunnel e assist illuminanti tra le linee.', note: 'Creativo tra le linee.', ovr: 68, xp: 40, goals: 5, assists: 7, mvp: 0, status: 'present', team: 'white', paid: false, fantaCost: 9, lastRating: 6.5, pac: 74, sho: 68, pas: 75, dri: 77, def: 52, phy: 62, por: 38, sta: 72, pre: 71, agr: 58, pj: 7, gc: 0, gr: 0, cs: 1, skin: '#ffdbac', hair: '#451a03', kit: '#f8fafc' },
+      { id: 'p9', name: 'Davi', number: 6, role: 'DIF', role2: 'POR', activeRole: 'DIF', description: 'Jolly difensivo utile anche in porta all’occorrenza.', note: 'In dubbio ma presente con spirito di squadra.', ovr: 66, xp: 15, goals: 1, assists: 2, mvp: 0, status: 'maybe', team: 'green', paid: false, fantaCost: 8, lastRating: 6.0, pac: 66, sho: 54, pas: 65, dri: 62, def: 71, phy: 72, por: 67, sta: 70, pre: 65, agr: 70, pj: 6, gc: 2, gr: 1, cs: 1, skin: '#e0ac69', hair: '#374151', kit: '#16a34a' },
+      { id: 'p10', name: 'Tommy', number: 14, role: 'ATT', role2: 'CEN', activeRole: 'ATT', description: 'Cambio fresco con accelerazione bruciante.', note: 'Spunto veloce negli spazi.', ovr: 65, xp: 50, goals: 3, assists: 2, mvp: 0, status: 'absent', team: 'white', paid: false, fantaCost: 8, lastRating: 6.0, pac: 76, sho: 66, pas: 62, dri: 68, def: 44, phy: 63, por: 38, sta: 71, pre: 64, agr: 60, pj: 5, gc: 0, gr: 0, cs: 0, skin: '#f1c27d', hair: '#1e293b', kit: '#f8fafc' },
+    ];
+
+    const defaultCal = getDefaultCalendarISO();
+
+    let state = {
+      activeTab: 'partita',
+      partitaSubView: 'convocati',
+      cassaSearch: '',
+      pendingDeleteId: null,
+      showWelcomeGate: true,
+      welcomeMode: 'player',
+      playerAuthMode: 'register',
+      playerAccounts: [],
+      auth: {
+        role: 'player',
+        linkedPlayerId: 'p1',
+        superAdmin: null,
+        adminAccounts: [],
+        authenticatedAdminUser: ''
+      },
+      match: {
+        title: 'Calcetto del giovedì',
+        location: 'Campo Aurora',
+        mapsUrl: 'https://maps.google.com/?q=Campo+Aurora',
+        calendarDate: defaultCal,
+        date: formatItalianDateFromISO(defaultCal),
+        time: '20:30',
+        format: 5,
+        formation: '1-2-1',
+        formationGreen: '1-2-1',
+        formationWhite: '2-2',
+        fieldCost: 80,
+        expenses: [
+          { id: 'e1', label: 'Pettorine e palloni', amount: 10 }
+        ]
+      },
+      players: INITIAL_PLAYERS.map(normalizePlayer),
+      fanta: {
+        selectedIds: ['p7', 'p3', 'p2', 'p1']
+      },
+      draftRatings: {},
+      matchStatsDraft: {}
+    };
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const tone = type === 'error'
+        ? 'bg-rose-950/95 border-rose-500/50 text-rose-100'
+        : 'bg-[#0d241a]/95 border-pitch-neon/50 text-emerald-100';
+      el.className = `px-4 py-2.5 rounded-2xl border text-xs font-bold shadow-xl backdrop-blur-md pointer-events-auto transition ${tone}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    function canManageLeague() {
+      return state.auth.role === 'admin' || state.auth.role === 'superadmin';
+    }
+
+    function canEditPlayer(playerId) {
+      if (canManageLeague()) return true;
+      return state.auth.role === 'player' && state.auth.linkedPlayerId === playerId;
+    }
+
+    function notifyPermissionDenied(msg = 'Azione non consentita per il ruolo Giocatore') {
+      showToast(msg, 'error');
+    }
+
+    function getSerializablePayload() {
+      return {
+        roomId: currentRoomId,
+        updatedAt: Date.now(),
+        updatedBy: currentUserId,
+        activeTab: state.activeTab,
+        partitaSubView: state.partitaSubView,
+        auth: state.auth,
+        match: state.match,
+        players: state.players,
+        fanta: state.fanta,
+        draftRatings: state.draftRatings
+      };
+    }
+
+    function applySnapshot(parsed, toastMsg = '') {
+      if (!parsed || typeof parsed !== 'object') return;
+      isApplyingRemoteState = true;
+      try {
+        if (parsed.activeTab) state.activeTab = parsed.activeTab;
+        if (parsed.partitaSubView) state.partitaSubView = parsed.partitaSubView;
+        if (typeof parsed.showWelcomeGate === 'boolean') state.showWelcomeGate = parsed.showWelcomeGate;
+        if (parsed.welcomeMode) state.welcomeMode = parsed.welcomeMode;
+        if (parsed.playerAuthMode) state.playerAuthMode = parsed.playerAuthMode;
+        if (Array.isArray(parsed.playerAccounts)) state.playerAccounts = parsed.playerAccounts;
+        if (parsed.auth && typeof parsed.auth === 'object') {
+          state.auth = {
+            ...state.auth,
+            ...parsed.auth,
+            adminAccounts: Array.isArray(parsed.auth.adminAccounts) ? parsed.auth.adminAccounts : []
+          };
+        }
+        if (parsed.match && typeof parsed.match === 'object') {
+          const cal = parsed.match.calendarDate || getDefaultCalendarISO();
+          state.match = {
+            ...state.match,
+            ...parsed.match,
+            calendarDate: cal,
+            date: parsed.match.date || formatItalianDateFromISO(cal),
+            mapsUrl: sanitizeMapsUrl(parsed.match.mapsUrl || ''),
+            format: Number(parsed.match.format) || 5,
+            fieldCost: Number(parsed.match.fieldCost ?? 80),
+            expenses: Array.isArray(parsed.match.expenses) ? parsed.match.expenses : []
+          };
+        }
+        if (Array.isArray(parsed.players) && parsed.players.length > 0) {
+          state.players = parsed.players.map(normalizePlayer);
+        }
+        if (parsed.fanta && typeof parsed.fanta === 'object') {
+          const validIds = new Set(state.players.map(p => p.id));
+          const sel = (parsed.fanta.selectedIds || []).filter(id => validIds.has(id)).slice(0, 4);
+          state.fanta = {
+            selectedIds: sel
+          };
+        }
+        if (parsed.draftRatings && typeof parsed.draftRatings === 'object') {
+          state.draftRatings = parsed.draftRatings;
+        }
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(getSerializablePayload()));
+        } catch (_) {}
+        renderApp();
+        if (toastMsg) showToast(toastMsg);
+      } finally {
+        isApplyingRemoteState = false;
+      }
+    }
+
+    function saveState() {
+      const payload = getSerializablePayload();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.error('Errore salvataggio locale:', err);
+      }
+      if (!isApplyingRemoteState && syncChannel) {
+        try {
+          syncChannel.postMessage({ roomId: currentRoomId, senderId: currentUserId, payload });
+        } catch (_) {}
+      }
+      if (!isApplyingRemoteState && cloudState.enabled && cloudState.db && cloudState.user) {
+        pushStateToCloud(payload).catch((err) => {
+          console.error('Errore salvataggio cloud:', err);
+        });
+      }
+    }
+
+    function loadInitialState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          applySnapshot(JSON.parse(raw));
+          return;
+        }
+      } catch (err) {
+        console.warn('Uso stato predefinito:', err);
+      }
+      saveState();
+    }
+
+    function getSavedCloudConfig() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const rawParam = params.get('cloud');
+        if (rawParam) {
+          const decoded = JSON.parse(decodeURIComponent(rawParam));
+          if (decoded && decoded.apiKey && decoded.projectId) {
+            localStorage.setItem(CLOUD_CONFIG_STORAGE_KEY, JSON.stringify(decoded));
+            return decoded;
+          }
+        }
+      } catch (_) {}
+
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const envCfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+          if (envCfg && envCfg.apiKey && envCfg.projectId) return envCfg;
+        }
+      } catch (_) {}
+
+      try {
+        const saved = localStorage.getItem(CLOUD_CONFIG_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+        }
+      } catch (_) {}
+
+      return null;
+    }
+
+    function getCloudAppId(cfg) {
+      try {
+        if (typeof __app_id !== 'undefined' && __app_id) return String(__app_id);
+      } catch (_) {}
+      return String(cfg?.appId || cfg?.projectId || 'decimatch-cloud').replace(/[^a-zA-Z0-9_-]/g, '_');
+    }
+
+    async function pushStateToCloud(payload) {
+      if (!cloudState.db || !cloudState.user) return;
+      const { doc, setDoc } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+      const appId = getCloudAppId(getSavedCloudConfig());
+      const docRef = doc(cloudState.db, 'artifacts', appId, 'public', 'data', 'decimatch_rooms', currentRoomId);
+      await setDoc(docRef, {
+        ...payload,
+        roomId: currentRoomId,
+        updatedBy: currentUserId,
+        serverUpdatedAt: Date.now()
+      }, { merge: true });
+      cloudState.status = 'live';
+      cloudState.lastError = '';
+      renderTopAndNav();
+    }
+
+    async function connectCloudSync(customConfig = null, silent = false) {
+      const cfg = customConfig || getSavedCloudConfig();
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        cloudState.enabled = false;
+        cloudState.status = 'offline';
+        renderTopAndNav();
+        return;
+      }
+
+      try {
+        cloudState.status = 'connecting';
+        cloudState.lastError = '';
+        renderTopAndNav();
+
+        const [{ initializeApp, getApps, getApp }, { getAuth, signInAnonymously, signInWithCustomToken }, { getFirestore, doc, onSnapshot, getDoc }] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+        ]);
+
+        const appName = `decimatch_${cfg.projectId}`;
+        const existing = getApps().find((a) => a.name === appName);
+        const fbApp = existing || initializeApp(cfg, appName);
+        const auth = getAuth(fbApp);
+        const db = getFirestore(fbApp);
+
+        let cred;
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          cred = await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          cred = await signInAnonymously(auth);
+        }
+
+        if (typeof cloudState.unsubscribe === 'function') {
+          try { cloudState.unsubscribe(); } catch (_) {}
+          cloudState.unsubscribe = null;
+        }
+
+        cloudState.db = db;
+        cloudState.auth = auth;
+        cloudState.user = cred.user;
+        cloudState.enabled = true;
+        cloudState.status = 'live';
+
+        const appId = getCloudAppId(cfg);
+        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'decimatch_rooms', currentRoomId);
+
+        const initialSnap = await getDoc(docRef);
+        if (initialSnap.exists()) {
+          const remoteData = initialSnap.data();
+          if (remoteData && remoteData.players) {
+            applySnapshot(remoteData, silent ? '' : `Stanza "${currentRoomId}" sincronizzata dal cloud`);
+          }
+        } else {
+          await pushStateToCloud(getSerializablePayload());
+        }
+
+        cloudState.unsubscribe = onSnapshot(
+          docRef,
+          (snap) => {
+            if (!snap.exists()) return;
+            const remoteData = snap.data();
+            if (!remoteData || remoteData.updatedBy === currentUserId) return;
+            applySnapshot(remoteData, 'Aggiornamento in tempo reale ricevuto');
+          },
+          (err) => {
+            console.error('Errore listener cloud:', err);
+            cloudState.status = 'error';
+            cloudState.lastError = err.message || 'Errore connessione';
+            renderTopAndNav();
+          }
+        );
+
+        renderTopAndNav();
+        if (!silent) showToast('Salvataggio online in tempo reale attivo!');
+      } catch (err) {
+        console.error('Errore inizializzazione cloud:', err);
+        cloudState.enabled = false;
+        cloudState.status = 'error';
+        cloudState.lastError = err.message || 'Configurazione non valida';
+        renderTopAndNav();
+        if (!silent) showToast(`Connessione online non riuscita: ${cloudState.lastError}`, 'error');
+      }
+    }
+
+    window.configureOnlineCloud = function() {
+      const currentCfg = getSavedCloudConfig();
+      const preset = currentCfg ? JSON.stringify(currentCfg) : '{"apiKey":"","authDomain":"","projectId":"","storageBucket":"","messagingSenderId":"","appId":""}';
+      const raw = prompt(
+        'Incolla la configurazione JSON del tuo progetto Firebase (apiKey, authDomain, projectId, appId):',
+        preset
+      );
+      if (raw === null) return;
+      if (!raw.trim()) {
+        try { localStorage.removeItem(CLOUD_CONFIG_STORAGE_KEY); } catch (_) {}
+        if (typeof cloudState.unsubscribe === 'function') {
+          try { cloudState.unsubscribe(); } catch (_) {}
+        }
+        cloudState.enabled = false;
+        cloudState.db = null;
+        cloudState.user = null;
+        cloudState.status = 'offline';
+        renderTopAndNav();
+        showToast('Salvataggio online disattivato');
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(raw.trim());
+        if (!parsed.apiKey || !parsed.projectId) {
+          showToast('Servono almeno "apiKey" e "projectId" nella configurazione', 'error');
+          return;
+        }
+        localStorage.setItem(CLOUD_CONFIG_STORAGE_KEY, JSON.stringify(parsed));
+        connectCloudSync(parsed, false);
+      } catch (_) {
+        showToast('JSON di configurazione non valido', 'error');
+      }
+    };
+
+    window.switchRoleQuick = function(targetRole) {
+      if (targetRole === 'player') {
+        state.auth.role = 'player';
+        if (!state.auth.linkedPlayerId && state.players[0]) {
+          state.auth.linkedPlayerId = state.players[0].id;
+        }
+        saveState();
+        renderApp();
+        showToast('Ruolo attivo: Giocatore');
+        return;
+      }
+
+      if (targetRole === 'admin') {
+        if (state.auth.role === 'superadmin') {
+          state.auth.role = 'admin';
+          saveState();
+          renderApp();
+          showToast('Passato a vista Admin');
+          return;
+        }
+        if (state.auth.role === 'admin' && state.auth.authenticatedAdminUser) {
+          renderApp();
+          return;
+        }
+        if (!state.auth.adminAccounts || state.auth.adminAccounts.length === 0) {
+          showToast('Nessun account Admin creato dal SuperAdmin', 'error');
+          return;
+        }
+        const userInput = prompt('Nome utente Admin:');
+        if (userInput === null) return;
+        const passInput = prompt('Password Admin:');
+        if (passInput === null) return;
+        const found = state.auth.adminAccounts.find(
+          a => a.username.toLowerCase() === userInput.trim().toLowerCase() && a.password === passInput
+        );
+        if (!found) {
+          showToast('Credenziali Admin non valide', 'error');
+          return;
+        }
+        state.auth.role = 'admin';
+        state.auth.authenticatedAdminUser = found.username;
+        saveState();
+        renderApp();
+        showToast(`Accesso Admin effettuato (${found.username})`);
+        return;
+      }
+
+      if (targetRole === 'superadmin') {
+        if (!state.auth.superAdmin) {
+          const u = prompt('Crea nome utente SuperAdmin unico (non modificabile):');
+          if (!u || !u.trim()) {
+            showToast('Nome utente SuperAdmin obbligatorio', 'error');
+            return;
+          }
+          const p = prompt('Crea password SuperAdmin unica (non modificabile):');
+          if (!p || p.length < 4) {
+            showToast('Inserisci una password di almeno 4 caratteri', 'error');
+            return;
+          }
+          state.auth.superAdmin = { username: u.trim(), password: p };
+          state.auth.role = 'superadmin';
+          saveState();
+          renderApp();
+          showToast('SuperAdmin unico creato e bloccato!');
+          return;
+        }
+        if (state.auth.role === 'superadmin') {
+          renderApp();
+          return;
+        }
+        const uLogin = prompt('Nome utente SuperAdmin:');
+        if (uLogin === null) return;
+        const pLogin = prompt('Password SuperAdmin:');
+        if (pLogin === null) return;
+        if (
+          uLogin.trim().toLowerCase() === state.auth.superAdmin.username.toLowerCase() &&
+          pLogin === state.auth.superAdmin.password
+        ) {
+          state.auth.role = 'superadmin';
+          saveState();
+          renderApp();
+          showToast('Accesso SuperAdmin effettuato');
+        } else {
+          showToast('Credenziali SuperAdmin errate', 'error');
+        }
+      }
+    };
+
+    // Gestione Stanza e Ruoli (Giocatore / Admin / SuperAdmin)
+    window.changeRoomId = function(newRoom) {
+      const clean = String(newRoom || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      if (!clean) {
+        showToast('Inserisci un nome stanza valido', 'error');
+        return;
+      }
+      currentRoomId = clean;
+      try {
+        localStorage.setItem(ROOM_STORAGE_KEY, currentRoomId);
+      } catch (_) {}
+      saveState();
+      renderApp();
+      if (cloudState.enabled) {
+        connectCloudSync(null, true);
+      }
+      showToast(`Stanza attiva: ${currentRoomId}`);
+    };
+
+    window.copyRoomShareLink = function() {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('room', currentRoomId);
+        const text = url.toString();
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Link stanza copiato!')).catch(() => {});
+        } else {
+          showToast(`Stanza: ${currentRoomId}`);
+        }
+      } catch (_) {
+        showToast(`Stanza: ${currentRoomId}`);
+      }
+    };
+
+    window.openWelcomeGate = function() {
+      state.showWelcomeGate = true;
+      saveState();
+      renderApp();
+    };
+
+    window.enterAppFromWelcome = function(roleToEnter) {
+      if (roleToEnter) {
+        state.auth.role = roleToEnter;
+      }
+      state.showWelcomeGate = false;
+      saveState();
+      renderApp();
+    };
+
+    window.setWelcomeMode = function(mode) {
+      state.welcomeMode = mode;
+      saveState();
+      renderApp();
+    };
+
+    window.setPlayerAuthMode = function(mode) {
+      state.playerAuthMode = mode === 'login' ? 'login' : 'register';
+      saveState();
+      renderApp();
+    };
+
+    window.submitWelcomePlayerRegister = function(event) {
+      event.preventDefault();
+      const f = event.target;
+      const name = (f.pName?.value || '').trim();
+      const role = ROLES.includes(f.pRole?.value) ? f.pRole.value : 'CEN';
+      const role2 = ROLES.includes(f.pRole2?.value) && f.pRole2.value !== role ? f.pRole2.value : '';
+      const number = Number(f.pNumber?.value || 0);
+      const password = String(f.pPassword?.value || '');
+
+      if (!name) {
+        showToast('Inserisci il tuo nome giocatore', 'error');
+        return;
+      }
+      if (!number || number < 1 || number > 99) {
+        showToast('Inserisci un numero di maglia valido (1-99)', 'error');
+        return;
+      }
+      if (state.players.some(p => Number(p.number) === number)) {
+        showToast(`Il numero di maglia #${number} è già occupato da un altro giocatore!`, 'error');
+        return;
+      }
+      if (password.length < 4) {
+        showToast('Crea una password di almeno 4 caratteri per i prossimi accessi', 'error');
+        return;
+      }
+
+      const newPlayerId = 'p_' + Date.now().toString(36);
+      const team = state.players.length % 2 === 0 ? 'green' : 'white';
+      const createdPlayer = normalizePlayer({
+        id: newPlayerId,
+        name,
+        number,
+        role,
+        role2,
+        activeRole: role,
+        description: 'Profilo giocatore appena creato — statistiche tutte a 60.',
+        description: 'Giocatore della rosa',
+        note: '',
+        ovr: 68,
+        goals: 0,
+        assists: 0,
+        mvp: 0,
+        status: 'present',
+        team,
+        paid: false,
+        fantaCost: 8,
+        lastRating: 6.0,
+        pac: 60, sho: 60, pas: 60, dri: 60, def: 60, phy: 60,
+        por: role === 'POR' ? 60 : 45,
+        sta: 60, pre: 60, agr: 60,
+        kit: team === 'green' ? '#16a34a' : '#f8fafc'
+      });
+
+      state.players.push(createdPlayer);
+      state.playerAccounts.push({
+        id: 'acc_' + Date.now().toString(36),
+        playerId: newPlayerId,
+        name,
+        number,
+        role,
+        password
+      });
+      state.auth.role = 'player';
+      state.auth.linkedPlayerId = newPlayerId;
+      state.showWelcomeGate = false;
+      saveState();
+      renderApp();
+      showToast(`Profilo ${name} (#${number}) creato con statistiche a 60!`);
+    };
+
+    window.submitWelcomePlayerLogin = function(event) {
+      event.preventDefault();
+      const f = event.target;
+      const identifier = (f.lIdent?.value || '').trim().toLowerCase();
+      const password = String(f.lPassword?.value || '');
+
+      if (!identifier || !password) {
+        showToast('Inserisci nome/numero e password', 'error');
+        return;
+      }
+
+      const matchedAccount = state.playerAccounts.find(acc => {
+        const matchName = acc.name.toLowerCase() === identifier;
+        const matchNum = String(acc.number) === identifier.replace(/^#/, '');
+        return (matchName || matchNum) && acc.password === password;
+      });
+
+      if (!matchedAccount) {
+        showToast('Credenziali giocatore non trovate o errate', 'error');
+        return;
+      }
+
+      state.auth.role = 'player';
+      state.auth.linkedPlayerId = matchedAccount.playerId;
+      state.showWelcomeGate = false;
+      saveState();
+      renderApp();
+      showToast(`Bentornato ${matchedAccount.name} (#${matchedAccount.number})!`);
+    };
+
+    window.submitWelcomeAdminLogin = function(event) {
+      event.preventDefault();
+      const f = event.target;
+      const username = (f.aUser?.value || '').trim();
+      const password = String(f.aPass?.value || '');
+
+      if (!state.auth.adminAccounts || state.auth.adminAccounts.length === 0) {
+        showToast('Nessun account Admin creato dal SuperAdmin', 'error');
+        return;
+      }
+
+      const found = state.auth.adminAccounts.find(
+        a => a.username.toLowerCase() === username.toLowerCase() && a.password === password
+      );
+      if (!found) {
+        showToast('Nome utente o password Admin non validi', 'error');
+        return;
+      }
+
+      state.auth.role = 'admin';
+      state.auth.authenticatedAdminUser = found.username;
+      state.showWelcomeGate = false;
+      saveState();
+      renderApp();
+      showToast(`Accesso Admin effettuato come ${found.username}`);
+    };
+
+    window.submitWelcomeSuperAdmin = function(event) {
+      event.preventDefault();
+      const f = event.target;
+      const username = (f.sUser?.value || '').trim();
+      const password = String(f.sPass?.value || '');
+
+      if (!state.auth.superAdmin) {
+        if (!username) {
+          showToast('Inserisci il nome utente SuperAdmin unico', 'error');
+          return;
+        }
+        if (password.length < 4) {
+          showToast('Inserisci una password SuperAdmin di almeno 4 caratteri', 'error');
+          return;
+        }
+        state.auth.superAdmin = { username, password };
+        state.auth.role = 'superadmin';
+        state.showWelcomeGate = false;
+        saveState();
+        renderApp();
+        showToast('SuperAdmin unico creato e bloccato!');
+        return;
+      }
+
+      if (
+        username.toLowerCase() === state.auth.superAdmin.username.toLowerCase() &&
+        password === state.auth.superAdmin.password
+      ) {
+        state.auth.role = 'superadmin';
+        state.showWelcomeGate = false;
+        saveState();
+        renderApp();
+        showToast('Accesso SuperAdmin effettuato');
+      } else {
+        showToast('Credenziali SuperAdmin errate', 'error');
+      }
+    };
+
+    function renderWelcomeGate() {
+      const m = state.welcomeMode || 'player';
+      const isSuperLocked = Boolean(state.auth.superAdmin);
+
+      return `
+        <div class="max-w-4xl mx-auto py-4 space-y-5">
+          <div class="bg-pitch-card border border-pitch-border rounded-3xl p-6 shadow-card text-center space-y-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0b1a14] border border-pitch-border text-xs font-bold text-pitch-neon">
+              <span>⚽</span>
+              <span>TerzoTempo • Scelta Profilo & Accesso</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Scegli il tuo profilo per entrare in campo</h1>
+            <p class="text-xs sm:text-sm text-emerald-200/75 max-w-2xl mx-auto">
+              Crea o accedi al tuo profilo <strong>Giocatore</strong> (statistiche iniziali a 60), entra come <strong>Admin</strong> con le credenziali del gruppo oppure gestisci tutto come <strong>SuperAdmin</strong>.
+            </p>
+          </div>
+
+          <!-- 3 Caselle Profilo -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button type="button" onclick="setWelcomeMode('player')" class="text-left p-4 rounded-3xl border transition ${
+              m === 'player'
+                ? 'bg-pitch-cardHover border-pitch-neon shadow-neon'
+                : 'bg-pitch-card border-pitch-border hover:bg-pitch-cardHover'
+            }">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-2xl">🏃</span>
+                <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-lg bg-pitch-neon/15 text-pitch-neon border border-pitch-neon/30">Giocatore</span>
+              </div>
+              <div class="font-black text-white text-base">Profilo Giocatore</div>
+              <p class="text-xs text-emerald-200/70 mt-1">Primo accesso con creazione personaggio (statistiche 60) o login con tue credenziali.</p>
+            </button>
+
+            <button type="button" onclick="setWelcomeMode('admin')" class="text-left p-4 rounded-3xl border transition ${
+              m === 'admin'
+                ? 'bg-pitch-cardHover border-amber-400'
+                : 'bg-pitch-card border-pitch-border hover:bg-pitch-cardHover'
+            }">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-2xl">🛡️</span>
+                <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-lg bg-amber-400/15 text-amber-300 border border-amber-400/35">Admin</span>
+              </div>
+              <div class="font-black text-white text-base">Profilo Admin</div>
+              <p class="text-xs text-emerald-200/70 mt-1">Accesso multi-utente con nome utente e password creati dal SuperAdmin.</p>
+            </button>
+
+            <button type="button" onclick="setWelcomeMode('superadmin')" class="text-left p-4 rounded-3xl border transition ${
+              m === 'superadmin'
+                ? 'bg-pitch-cardHover border-purple-400'
+                : 'bg-pitch-card border-pitch-border hover:bg-pitch-cardHover'
+            }">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-2xl">👑</span>
+                <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-lg bg-purple-400/15 text-purple-300 border border-purple-400/35">SuperAdmin</span>
+              </div>
+              <div class="font-black text-white text-base">Profilo SuperAdmin</div>
+              <p class="text-xs text-emerald-200/70 mt-1">${isSuperLocked ? 'Account SuperAdmin unico attivo e bloccato.' : 'Crea il SuperAdmin unico (nome e password non più modificabili).'}</p>
+            </button>
+          </div>
+
+          <!-- Pannello Dinamico del Profilo Selezionato -->
+          <div class="bg-pitch-card border border-pitch-border rounded-3xl p-5 sm:p-6 shadow-card">
+            ${m === 'player' ? `
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <h2 class="text-lg font-black text-white">Accesso Giocatore</h2>
+                  <p class="text-xs text-emerald-200/70">Crea un nuovo giocatore con tutte le statistiche a 60 oppure accedi con il profilo già registrato.</p>
+                </div>
+                <div class="inline-flex rounded-xl bg-[#0b1a14] border border-pitch-border p-1 text-xs font-bold">
+                  <button type="button" onclick="setPlayerAuthMode('register')" class="px-3 py-1.5 rounded-lg transition ${state.playerAuthMode === 'register' ? 'bg-pitch-neon text-pitch-bg font-black' : 'text-emerald-200'}">Primo accesso</button>
+                  <button type="button" onclick="setPlayerAuthMode('login')" class="px-3 py-1.5 rounded-lg transition ${state.playerAuthMode === 'login' ? 'bg-pitch-neon text-pitch-bg font-black' : 'text-emerald-200'}">Già registrato</button>
+                </div>
+              </div>
+
+              ${state.playerAuthMode === 'register' ? `
+                <form onsubmit="submitWelcomePlayerRegister(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                  <div class="sm:col-span-2">
+                    <label class="block text-emerald-200/80 font-bold mb-1">Nome giocatore</label>
+                    <input name="pName" type="text" placeholder="Es. Leo" class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3.5 py-2.5 text-white font-semibold focus:outline-none focus:border-pitch-neon" />
+                  </div>
+                  <div>
+                    <label class="block text-emerald-200/80 font-bold mb-1">Numero maglia</label>
+                    <input name="pNumber" type="number" min="1" max="99" placeholder="Es. 18" class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3.5 py-2.5 text-white font-bold focus:outline-none focus:border-pitch-neon" />
+                  </div>
+                  <div>
+                    <label class="block text-emerald-200/80 font-bold mb-1">Password</label>
+                    <input name="pPassword" type="password" placeholder="Min 4 car." class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3.5 py-2.5 text-white font-semibold focus:outline-none focus:border-pitch-neon" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-emerald-200/80 font-bold mb-1">1° Ruolo</label>
+                    <select name="pRole" class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3.5 py-2.5 text-white font-bold focus:outline-none focus:border-pitch-neon">
+                      ${ROLES.map(r => `<option value="${r}">${r}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-emerald-200/80 font-bold mb-1">2° Ruolo (opzionale)</label>
+                    <select name="pRole2" class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3.5 py-2.5 text-white font-bold focus:outline-none focus:border-pitch-neon">
+                      <option value="">Nessuno (ruolo singolo)</option>
+                      ${ROLES.map(r => `<option value="${r}">${r}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-2 pt-2">
+                    <span class="text-[11px] text-emerald-300/75">Il personaggio partirà con <strong>OVR 60</strong> e <strong>tutte le statistiche a 60</strong>.</span>
+                    <button type="submit" class="px-5 py-2.5 rounded-2xl bg-pitch-neon text-pitch-bg font-black hover:brightness-105 transition">Crea Profilo & Entra</button>
+                  </div>
+                </form>
+              ` : `
+                <form onsubmit="submitWelcomePlayerLogin(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label class="block text-emerald-200/80 font-bold mb-1">Nome o Numero maglia</label>
+                    <input name="lIdent" type="text" placeholder="Es. Leo oppure 18" class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3.5 py-2.5 text-white font-semibold focus:outline-none focus:border-pitch-neon" />
+                  </div>
+                  <div>
+                    <label class="block text-emerald-200/80 font-bold mb-1">Password personale</label>
+                    <input name="lPassword" type="password" placeholder="La tua password" class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3.5 py-2.5 text-white font-semibold focus:outline-none focus:border-pitch-neon" />
+                  </div>
+                  <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-2">
+                  <div class="sm:col-span-2 flex flex-wrap items-center justify-end gap-2 pt-2">
+                    <button type="submit" class="px-5 py-2.5 rounded-2xl bg-pitch-neon text-pitch-bg font-black hover:brightness-105 transition">Accedi al Profilo</button>
+                  </div>
+                </form>
+              `}
+            ` : m === 'admin' ? `
+              <form onsubmit="submitWelcomeAdminLogin(event)" class="space-y-3 text-xs">
+                <div>
+                  <h2 class="text-lg font-black text-white">Accesso Admin</h2>
+                  <p class="text-xs text-emerald-200/70">Inserisci nome utente e password assegnati dal SuperAdmin (${state.auth.adminAccounts.length} account attivi).</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-emerald-200/80 font-bold mb-1">Nome utente Admin</label>
+                    <input name="aUser" type="text" placeholder="Nome utente" class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3.5 py-2.5 text-white font-semibold focus:outline-none focus:border-amber-400" />
+                  </div>
+                  <div>
+                    <label class="block text-emerald-200/80 font-bold mb-1">Password Admin</label>
+                    <input name="aPass" type="password" placeholder="Password" class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3.5 py-2.5 text-white font-semibold focus:outline-none focus:border-amber-400" />
+                  </div>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                  <button type="submit" class="px-5 py-2.5 rounded-2xl bg-amber-400 text-black font-black hover:brightness-105 transition">Entra come Admin</button>
+                </div>
+              </form>
+            ` : `
+              <form onsubmit="submitWelcomeSuperAdmin(event)" class="space-y-3 text-xs">
+                <div>
+                  <h2 class="text-lg font-black text-white">${isSuperLocked ? 'Accesso SuperAdmin Unico' : 'Crea SuperAdmin Unico'}</h2>
+                  <p class="text-xs text-emerald-200/70">
+                    ${isSuperLocked
+                      ? `Account SuperAdmin bloccato (${escapeHtml(state.auth.superAdmin.username)}). Inserisci le credenziali per entrare.`
+                      : 'Al primo invio verranno creati e bloccati in modo permanente nome utente e password del SuperAdmin.'}
+                  </p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-emerald-200/80 font-bold mb-1">Nome utente SuperAdmin</label>
+                    <input name="sUser" type="text" placeholder="${isSuperLocked ? escapeHtml(state.auth.superAdmin.username) : 'Scegli nome utente'}" class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3.5 py-2.5 text-white font-semibold focus:outline-none focus:border-purple-400" />
+                  </div>
+                  <div>
+                    <label class="block text-emerald-200/80 font-bold mb-1">Password SuperAdmin</label>
+                    <input name="sPass" type="password" placeholder="Password (min 4 caratteri)" class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3.5 py-2.5 text-white font-semibold focus:outline-none focus:border-purple-400" />
+                  </div>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                  <button type="submit" class="px-5 py-2.5 rounded-2xl bg-purple-400 text-black font-black hover:brightness-105 transition">${isSuperLocked ? 'Accedi come SuperAdmin' : 'Crea e Blocca SuperAdmin'}</button>
+                </div>
+              </form>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    // Rendering Barra Superiore e Navigazione
+    function renderTopAndNav() {
+      const bar = document.getElementById('multiuser-bar');
+      const sideInfo = document.getElementById('sidebar-room-info');
+      const sideMeta = document.getElementById('sidebar-match-meta');
+      const mobSub = document.getElementById('mobile-header-sub');
+
+      const roleLabelMap = {
+        player: 'Giocatore',
+        admin: state.auth.authenticatedAdminUser ? `Admin (${state.auth.authenticatedAdminUser})` : 'Admin',
+        superadmin: state.auth.superAdmin ? `SuperAdmin (${state.auth.superAdmin.username})` : 'SuperAdmin'
+      };
+
+      const cloudBadge = cloudState.status === 'live'
+        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-sky-500/15 text-sky-300 border border-sky-400/35" title="Sincronizzato online in tempo reale">☁️ Live</span>`
+        : cloudState.status === 'connecting'
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-amber-400/15 text-amber-300 border border-amber-400/35">☁️ Connessione...</span>`
+          : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold bg-slate-700/50 text-slate-300 border border-slate-500/40" title="${escapeHtml(cloudState.lastError || 'Locale')}">☁️ Locale</span>`;
+
+      if (bar) {
+        bar.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+              <span>●</span>
+              <span>${roleLabelMap[state.auth.role] || 'Giocatore'}</span>
+            </span>
+            ${cloudBadge}
+            <label class="text-emerald-200/75 font-semibold">Stanza:</label>
+            <input type="text" value="${escapeHtml(currentRoomId)}" onchange="changeRoomId(this.value)" class="bg-pitch-card border border-pitch-border rounded-lg px-2 py-0.5 text-xs font-bold text-white w-32 focus:outline-none focus:border-pitch-neon" />
+            <button type="button" onclick="copyRoomShareLink()" class="px-2.5 py-0.5 rounded-lg bg-pitch-neon/15 hover:bg-pitch-neon/25 border border-pitch-neon/40 text-pitch-neon font-bold transition">
+              Copia link
+            </button>
+            <button type="button" onclick="configureOnlineCloud()" class="px-2.5 py-0.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-300 font-bold transition">
+              Salvataggio Online
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="openWelcomeGate()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#0b1a14] text-emerald-200 border border-pitch-border hover:text-white transition">Cambia account / Esci</button>
+            ${state.auth.role === 'superadmin' ? `
+              <button type="button" onclick="superAdminCreateAdminAccount()" class="px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[11px] font-bold">+ Crea Admin</button>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      if (sideInfo) {
+        sideInfo.innerHTML = `<div>Stanza: <strong class="text-white">${escapeHtml(currentRoomId)}</strong></div><div>Ruolo: <span class="font-bold text-pitch-neon">${escapeHtml(roleLabelMap[state.auth.role] || 'Giocatore')}</span></div>`;
+      }
+      if (sideMeta) {
+        sideMeta.textContent = `${state.match.date} • ${state.match.time} • ${state.match.location}`;
+      }
+      if (mobSub) {
+        mobSub.textContent = `${state.match.location} • ${state.match.date} • ${state.match.format}v${state.match.format}`;
+      }
+
+      const deskNav = document.getElementById('desktop-nav');
+      const visibleTabs = TABS.filter(t => !t.adminOnly || canManageLeague());
+      if (deskNav) {
+        deskNav.innerHTML = visibleTabs.map(t => {
+          const active = state.activeTab === t.id;
+          return `
+            <button type="button" onclick="switchTab('${t.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-bold transition ${
+              active
+                ? 'bg-pitch-neon text-pitch-bg shadow-neon'
+                : 'text-emerald-100/80 hover:bg-pitch-card hover:text-white'
+            }">
+              <span class="text-base">${t.icon}</span>
+              <span>${t.label}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      const mobNav = document.getElementById('mobile-nav');
+      if (mobNav) {
+        mobNav.innerHTML = visibleTabs.map(t => {
+          const active = state.activeTab === t.id;
+          return `
+            <button type="button" onclick="switchTab('${t.id}')" class="flex-1 flex flex-col items-center justify-center py-1 rounded-xl text-[10px] font-bold transition ${
+              active ? 'text-pitch-neon bg-pitch-card' : 'text-emerald-200/70'
+            }">
+              <span class="text-base leading-none">${t.icon}</span>
+              <span class="mt-0.5 truncate max-w-[60px]">${t.id === 'finepartita' ? 'Fine' : t.label}</span>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    // Scheda 1: Partita (Convocati + Campo)
+    function renderPartita() {
+      const m = state.match;
+      const presentCount = state.players.filter(p => p.status === 'present').length;
+      const maybeCount = state.players.filter(p => p.status === 'maybe').length;
+      const absentCount = state.players.filter(p => p.status === 'absent').length;
+      const totalSpots = Number(m.format || 5) * 2;
+      const { green, white, avgGreen, avgWhite } = getTeamAverages();
+      const fmtList = FORMATIONS[m.format] || FORMATIONS[5];
+      const safeMapUrl = sanitizeMapsUrl(m.mapsUrl || '');
+
+      let html = `
+        <div class="space-y-4">
+          ${state.auth.role === 'superadmin' ? `
+            <div class="bg-pitch-card border border-purple-400/40 rounded-3xl p-4 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-black uppercase tracking-wider text-purple-300">Controllo SuperAdmin Unico</span>
+                  <p class="text-xs text-emerald-200/75">SuperAdmin bloccato: <strong>${escapeHtml(state.auth.superAdmin?.username || '')}</strong> • Account Admin attivi: <strong>${state.auth.adminAccounts.length}</strong></p>
+                </div>
+                <button type="button" onclick="superAdminCreateAdminAccount()" class="px-3 py-1.5 rounded-xl bg-purple-400 text-black text-xs font-black hover:brightness-105">+ Crea / Aggiorna Admin</button>
+              </div>
+              ${state.auth.adminAccounts.length ? `
+                <div class="flex flex-wrap gap-2 pt-1">
+                  ${state.auth.adminAccounts.map(acc => `
+                    <div class="inline-flex items-center gap-2 bg-[#0b1a14] border border-pitch-border rounded-xl px-3 py-1.5 text-xs">
+                      <span class="font-bold text-white">${escapeHtml(acc.username)}</span>
+                      <span class="text-emerald-300/60 font-mono">(${escapeHtml(acc.password)})</span>
+                      <button type="button" onclick="superAdminDeleteAdminAccount('${acc.id}')" class="text-rose-400 hover:text-rose-300 font-black">✕</button>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : `<p class="text-xs text-emerald-300/60">Nessun account Admin creato finora. Clicca "+ Crea / Aggiorna Admin" per aggiungere accessi Admin.</p>`}
+            </div>
+          ` : ''}
+
+          <!-- Hero Partita -->
+          <div class="bg-pitch-card border border-pitch-border rounded-3xl p-5 shadow-card space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0b1a14] border border-pitch-border text-[11px] font-bold text-emerald-300 mb-2">
+                  <span>●</span>
+                  <span>${escapeHtml(m.date)} • ${escapeHtml(m.time)} • ${escapeHtml(m.location)} (${m.format}v${m.format})</span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">${escapeHtml(m.title)}</h1>
+                <p class="text-xs sm:text-sm text-emerald-200/70 mt-0.5">Conferma presenze, scegli i moduli per Verdi e Bianchi e bilancia le squadre in un clic.</p>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="setPartitaSubView('convocati')" class="px-3.5 py-2 rounded-2xl text-xs font-black border transition ${state.partitaSubView === 'convocati' ? 'bg-pitch-neon text-pitch-bg border-pitch-neon shadow-neon' : 'bg-[#0b1a14] text-emerald-200 border-pitch-border hover:text-white'}">
+                  Convocati (${presentCount}/${totalSpots})
+                </button>
+                <button type="button" onclick="setPartitaSubView('campo')" class="px-3.5 py-2 rounded-2xl text-xs font-black border transition ${state.partitaSubView === 'campo' ? 'bg-pitch-neon text-pitch-bg border-pitch-neon shadow-neon' : 'bg-[#0b1a14] text-emerald-200 border-pitch-border hover:text-white'}">
+                  Campo ${m.format}v${m.format}
+                </button>
+              </div>
+            </div>
+
+            <!-- Barra Formato -->
+            <div class="bg-[#0b1a14] border border-pitch-border rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-bold text-emerald-200">
+                Formato partita: <span class="text-white font-black">${m.format} contro ${m.format}</span> <span class="text-emerald-300/60">(${totalSpots} posti totali)</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${[5, 7, 8, 9, 10, 11].map(fmt => `
+                  <button type="button" onclick="updateMatchField('format', ${fmt})" class="px-3 py-1 rounded-xl text-xs font-black transition ${Number(m.format) === fmt ? 'bg-pitch-neon text-pitch-bg' : 'bg-pitch-card text-emerald-200 border border-pitch-border hover:text-white'}">${fmt}v${fmt}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Campi Data / Giorno / Ora / Luogo / Maps -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs">
+              <div class="bg-[#0b1a14] border border-pitch-border rounded-2xl p-2.5">
+                <label class="block text-[10px] font-black uppercase text-emerald-300/65 mb-1">Data (Calendario)</label>
+                <input type="date" value="${escapeHtml(m.calendarDate)}" ${canManageLeague() ? `onchange="updateMatchField('calendarDate', this.value)"` : 'disabled'} class="w-full bg-transparent text-white font-bold focus:outline-none ${canManageLeague() ? '' : 'opacity-60 cursor-not-allowed'}" />
+              </div>
+              <div class="bg-[#0b1a14] border border-pitch-border rounded-2xl p-2.5">
+                <label class="block text-[10px] font-black uppercase text-emerald-300/65 mb-1">Giorno / Etichetta</label>
+                <input type="text" value="${escapeHtml(m.date)}" ${canManageLeague() ? `onchange="updateMatchField('date', this.value)"` : 'readonly'} class="w-full bg-transparent text-white font-bold focus:outline-none ${canManageLeague() ? '' : 'opacity-60 cursor-not-allowed'}" />
+              </div>
+              <div class="bg-[#0b1a14] border border-pitch-border rounded-2xl p-2.5">
+                <label class="block text-[10px] font-black uppercase text-emerald-300/65 mb-1">Ora</label>
+                <input type="text" value="${escapeHtml(m.time)}" ${canManageLeague() ? `onchange="updateMatchField('time', this.value)"` : 'readonly'} class="w-full bg-transparent text-white font-bold focus:outline-none ${canManageLeague() ? '' : 'opacity-60 cursor-not-allowed'}" />
+              </div>
+              <div class="bg-[#0b1a14] border border-pitch-border rounded-2xl p-2.5">
+                <label class="block text-[10px] font-black uppercase text-emerald-300/65 mb-1">Luogo / Campo</label>
+                <input type="text" value="${escapeHtml(m.location)}" ${canManageLeague() ? `onchange="updateMatchField('location', this.value)"` : 'readonly'} class="w-full bg-transparent text-white font-bold focus:outline-none ${canManageLeague() ? '' : 'opacity-60 cursor-not-allowed'}" />
+              </div>
+              <div class="bg-[#0b1a14] border border-pitch-border rounded-2xl p-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <label class="block text-[10px] font-black uppercase text-emerald-300/65 mb-1">Link Google Maps</label>
+                  <input type="text" value="${escapeHtml(m.mapsUrl)}" ${canManageLeague() ? `onchange="updateMatchField('mapsUrl', this.value)"` : 'readonly'} class="w-full bg-transparent text-white font-bold truncate focus:outline-none ${canManageLeague() ? '' : 'opacity-60 cursor-not-allowed'}" />
+                </div>
+                ${safeMapUrl ? `<a href="${escapeHtml(safeMapUrl)}" target="_blank" rel="noopener noreferrer" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-pitch-neon/20 border border-pitch-neon/40 text-pitch-neon font-black text-[11px]">Maps ↗</a>` : ''}
+              </div>
+            </div>
+
+            <!-- Moduli Verdi e Bianchi -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="bg-[#0b1a14] border border-pitch-border rounded-2xl p-3">
+                <div class="text-[10px] font-black uppercase tracking-wider text-emerald-300/75 mb-2">Modulo Verdi (${m.format}v${m.format})</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${fmtList.map(f => `
+                    <button type="button" onclick="setTeamFormation('green', '${f.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition ${m.formationGreen === f.id ? 'bg-pitch-neon text-pitch-bg border-pitch-neon' : 'bg-pitch-card text-emerald-200 border-pitch-border hover:text-white'}">${escapeHtml(f.label)}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <div class="bg-[#0b1a14] border border-pitch-border rounded-2xl p-3">
+                <div class="text-[10px] font-black uppercase tracking-wider text-emerald-300/75 mb-2">Modulo Bianchi (${m.format}v${m.format})</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${fmtList.map(f => `
+                    <button type="button" onclick="setTeamFormation('white', '${f.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition ${m.formationWhite === f.id ? 'bg-white text-pitch-bg border-white' : 'bg-pitch-card text-emerald-200 border-pitch-border hover:text-white'}">${escapeHtml(f.label)}</button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Riepilogo Squadre e Bilancia Squadre -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
+            <div class="bg-pitch-card border border-pitch-border rounded-3xl p-4 flex items-center justify-between">
+              <div>
+                <div class="text-[11px] font-black uppercase text-emerald-300/75">Squadra Verdi (${escapeHtml(m.formationGreen)})</div>
+                <div class="text-xl font-black text-white mt-1">${green.length} <span class="text-xs font-semibold text-emerald-200/70">giocatori</span></div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] uppercase font-bold text-emerald-300/70">Media OVR</div>
+                <div class="text-2xl font-black text-pitch-neon">${avgGreen}</div>
+              </div>
+            </div>
+
+            <div class="bg-pitch-card border border-pitch-border rounded-3xl p-4 flex flex-col items-center justify-center text-center gap-1.5">
+              <button type="button" onclick="balanceTeams()" class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-pitch-neon to-pitch-lime text-pitch-bg font-black text-xs uppercase tracking-wider shadow-neon hover:brightness-105 transition">
+                ⚖️ Bilancia Squadre
+              </button>
+              <div class="text-[11px] font-semibold text-emerald-200/75">
+                Presenti: ${presentCount}/${totalSpots} • Forse: ${maybeCount} • Assenti: ${absentCount}
+              </div>
+            </div>
+
+            <div class="bg-pitch-card border border-pitch-border rounded-3xl p-4 flex items-center justify-between">
+              <div>
+                <div class="text-[11px] font-black uppercase text-emerald-300/75">Squadra Bianchi (${escapeHtml(m.formationWhite)})</div>
+                <div class="text-xl font-black text-white mt-1">${white.length} <span class="text-xs font-semibold text-emerald-200/70">giocatori</span></div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] uppercase font-bold text-emerald-300/70">Media OVR</div>
+                <div class="text-2xl font-black text-white">${avgWhite}</div>
+              </div>
+            </div>
+          </div>
+      `;
+
+      if (state.partitaSubView === 'campo') {
+        html += `
+          <div class="bg-pitch-card border border-pitch-border rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-black text-white">Lavagna Tattica ${m.format}v${m.format}</h2>
+              <span class="text-xs text-emerald-300/75">Verdi: ${escapeHtml(m.formationGreen)} • Bianchi: ${escapeHtml(m.formationWhite)}</span>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="pitch-field rounded-3xl p-4 min-h-[300px] flex flex-col justify-between">
+                <div class="pitch-line-center"></div>
+                <div class="pitch-circle"></div>
+                <div class="relative z-10 text-xs font-black uppercase text-pitch-neon">Verdi (${green.length})</div>
+                <div class="relative z-10 flex flex-wrap gap-2 my-auto py-3">
+                  ${green.length ? green.map(p => `
+                    <div class="px-3 py-1.5 rounded-2xl bg-[#08130e]/90 border border-pitch-neon/40 text-xs font-bold text-white flex items-center gap-2">
+                      <span class="text-pitch-neon font-black">#${p.number}</span>
+                      <span>${escapeHtml(p.name)}</span>
+                      <span class="text-[10px] text-emerald-300/75">${p.role}${p.role2 && p.role2 !== p.role ? `/${p.role2}` : ''} • ${p.ovr}</span>
+                    </div>
+                  `).join('') : `<div class="text-xs text-emerald-200/60">Nessun giocatore Verde presente</div>`}
+                </div>
+                <div class="relative z-10 text-[11px] text-emerald-200/70">Media OVR: <strong class="text-white">${avgGreen}</strong></div>
+              </div>
+
+              <div class="pitch-field rounded-3xl p-4 min-h-[300px] flex flex-col justify-between">
+                <div class="pitch-line-center"></div>
+                <div class="pitch-circle"></div>
+                <div class="relative z-10 text-xs font-black uppercase text-white">Bianchi (${white.length})</div>
+                <div class="relative z-10 flex flex-wrap gap-2 my-auto py-3">
+                  ${white.length ? white.map(p => `
+                    <div class="px-3 py-1.5 rounded-2xl bg-[#08130e]/90 border border-white/30 text-xs font-bold text-white flex items-center gap-2">
+                      <span class="text-amber-300 font-black">#${p.number}</span>
+                      <span>${escapeHtml(p.name)}</span>
+                      <span class="text-[10px] text-emerald-200/75">${p.role}${p.role2 && p.role2 !== p.role ? `/${p.role2}` : ''} • ${p.ovr}</span>
+                    </div>
+                  `).join('') : `<div class="text-xs text-emerald-200/60">Nessun giocatore Bianco presente</div>`}
+                </div>
+                <div class="relative z-10 text-[11px] text-emerald-200/70">Media OVR: <strong class="text-white">${avgWhite}</strong></div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        html += `
+          <!-- Form Rapido Aggiungi Giocatore -->
+          <form onsubmit="handleQuickAddPlayer(event)" class="bg-pitch-card border border-pitch-border rounded-3xl p-4 space-y-2.5 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input name="qName" type="text" placeholder="Nome giocatore..." class="sm:col-span-4 bg-[#0b1a14] border border-pitch-border rounded-xl px-3 py-2 text-white font-semibold focus:outline-none focus:border-pitch-neon" />
+              <input name="qNumber" type="number" min="1" max="99" placeholder="#" class="sm:col-span-1 bg-[#0b1a14] border border-pitch-border rounded-xl px-2.5 py-2 text-white font-bold focus:outline-none focus:border-pitch-neon" />
+              <select name="qRole" class="sm:col-span-2 bg-[#0b1a14] border border-pitch-border rounded-xl px-2.5 py-2 text-white font-bold focus:outline-none focus:border-pitch-neon">
+                ${ROLES.map(r => `<option value="${r}">${r}</option>`).join('')}
+              </select>
+              <select name="qRole2" class="sm:col-span-2 bg-[#0b1a14] border border-pitch-border rounded-xl px-2.5 py-2 text-white font-bold focus:outline-none focus:border-pitch-neon">
+                <option value="">2° ruolo (opz.)</option>
+                ${ROLES.map(r => `<option value="${r}">${r}</option>`).join('')}
+              </select>
+              <input name="qOvr" type="number" min="40" max="99" value="68" placeholder="OVR" class="sm:col-span-1 bg-[#0b1a14] border border-pitch-border rounded-xl px-2 py-2 text-pitch-neon font-black focus:outline-none focus:border-pitch-neon" />
+              <button type="submit" class="sm:col-span-2 bg-pitch-neon text-pitch-bg font-black rounded-xl px-3 py-2 hover:brightness-105 transition">+ Aggiungi</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input name="qDesc" type="text" placeholder="Descrizione breve (es. Mancino rapido, pressa alto...)" class="sm:col-span-6 bg-[#0b1a14] border border-pitch-border rounded-xl px-3 py-2 text-white focus:outline-none focus:border-pitch-neon" />
+              <input id="quick-photo-input" name="qPhoto" type="text" placeholder="URL Foto giocatore (opzionale, es. https://...)" class="sm:col-span-4 bg-[#0b1a14] border border-pitch-border rounded-xl px-3 py-2 text-white focus:outline-none focus:border-pitch-neon" />
+              <label class="sm:col-span-2 bg-[#0b1a14] hover:bg-pitch-cardHover border border-pitch-border rounded-xl px-2.5 py-2 text-center font-bold text-emerald-200 cursor-pointer transition truncate">
+                📷 Galleria
+                <input type="file" accept="image/*" onchange="handleQuickPhotoFile(this)" class="hidden" />
+              </label>
+            </div>
+          </form>
+
+          <!-- Lista Convocati -->
+          <div class="space-y-2.5">
+            ${state.players.map(p => {
+              const roleText = p.role2 && p.role2 !== p.role ? `${p.role} / ${p.role2}` : p.role;
+              const isGreen = p.team === 'green';
+              return `
+                <div class="bg-pitch-card hover:bg-pitch-cardHover border border-pitch-border rounded-2xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 transition">
+                  <div class="flex items-start sm:items-center gap-3 min-w-0">
+                    ${renderPlayerAvatar(p, 'w-11 h-11')}
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="font-black text-white text-sm sm:text-base">${escapeHtml(p.name)}</span>
+                        <span class="text-xs font-extrabold text-pitch-neon">#${p.number}</span>
+                        <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-lg bg-[#0b1a14] border border-pitch-border text-emerald-200">${escapeHtml(roleText)}</span>
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded-lg bg-pitch-neon/15 text-pitch-neon border border-pitch-neon/30">OVR ${p.ovr}</span>
+                      </div>
+                      <p class="text-xs text-emerald-200/75 italic truncate mt-0.5">"${escapeHtml(p.description || 'Giocatore della rosa')}"</p>
+                      <div class="text-[11px] text-emerald-300/60 mt-0.5">
+                        +${p.goals} Gol • +${p.assists} Assist • +${p.mvp} MVP • Voto ${Number(p.lastRating || 6.5).toFixed(1)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <div class="inline-flex rounded-xl bg-[#0b1a14] border border-pitch-border p-0.5 text-[11px] font-bold">
+                      <button type="button" onclick="setPlayerStatus('${p.id}', 'present')" class="px-2.5 py-1 rounded-lg transition ${p.status === 'present' ? 'bg-pitch-neon text-pitch-bg font-black' : 'text-emerald-200/75 hover:text-white'}">Presente</button>
+                      <button type="button" onclick="setPlayerStatus('${p.id}', 'maybe')" class="px-2.5 py-1 rounded-lg transition ${p.status === 'maybe' ? 'bg-amber-400 text-black font-black' : 'text-emerald-200/75 hover:text-white'}">Forse</button>
+                      <button type="button" onclick="setPlayerStatus('${p.id}', 'absent')" class="px-2.5 py-1 rounded-lg transition ${p.status === 'absent' ? 'bg-rose-500 text-white font-black' : 'text-emerald-200/75 hover:text-white'}">Assente</button>
+                    </div>
+
+                    <button type="button" onclick="togglePlayerTeam('${p.id}')" class="px-3 py-1.5 rounded-xl text-xs font-black border transition ${isGreen ? 'bg-emerald-950 text-pitch-neon border-pitch-neon/40' : 'bg-slate-100 text-slate-900 border-white'}">
+                      ${isGreen ? '● Verdi' : '○ Bianchi'}
+                    </button>
+
+                    <button type="button" onclick="openPlayerModal('${p.id}')" title="Modifica carta" class="w-8 h-8 rounded-xl bg-[#0b1a14] hover:bg-pitch-bg border border-pitch-border text-emerald-200 hover:text-white flex items-center justify-center text-xs font-bold transition">✎</button>
+
+                    <button type="button" onclick="askDeletePlayer('${p.id}')" title="Rimuovi" class="w-8 h-8 rounded-xl bg-[#0b1a14] hover:bg-rose-950 border border-pitch-border text-rose-300 hover:text-rose-200 flex items-center justify-center text-xs font-bold transition">🗑</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      html += `</div>`;
+      return html;
+    }
+
+    // Scheda 2: Carte Giocatori
+    function renderCarte() {
+      return `
+        <div class="space-y-4">
+          <div class="bg-pitch-card border border-pitch-border rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-black text-white">Collezione Carte Giocatori</h1>
+              <p class="text-xs sm:text-sm text-emerald-200/70">Stili FC animati, foto a tutta carta con statistiche sovrapposte e OVR indipendente.</p>
+            </div>
+            <span class="px-3 py-1.5 rounded-2xl bg-[#0b1a14] border border-pitch-border text-xs font-bold text-pitch-neon">${state.players.length} Carte in rosa</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${state.players.map(p => {
+              const tier = getCardTierClass(p);
+              const roleLabel = p.role2 && p.role2 !== p.role ? `${p.role} / ${p.role2}` : p.role;
+              const safePhoto = sanitizeMapsUrl(p.photoUrl || '');
+              const bgKit = p.kit || (p.team === 'white' ? '#f8fafc' : '#16a34a');
+              const initials = escapeHtml((p.name || '?').slice(0, 2).toUpperCase());
+              return `
+                <div class="decicard ${tier} min-h-[340px] p-4 text-white flex flex-col justify-between gap-3">
+                  ${safePhoto ? `
+                    <img src="${escapeHtml(safePhoto)}" alt="${escapeHtml(p.name)}" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" class="absolute inset-0 w-full h-full object-cover object-top z-0" />
+                    <div style="display:none; background:${escapeHtml(bgKit)}" class="absolute inset-0 items-center justify-center text-6xl font-black text-slate-950/35 z-0 select-none">${initials}</div>
+                  ` : `
+                    <div style="background:${escapeHtml(bgKit)}" class="absolute inset-0 flex items-center justify-center text-6xl font-black text-slate-950/30 z-0 select-none">${initials}</div>
+                  `}
+                  <div class="absolute inset-0 bg-gradient-to-b from-black/55 via-black/15 to-black/90 z-10 pointer-events-none"></div>
+
+                  <div class="fc-card-content flex items-start justify-between gap-2">
+                    <div class="bg-black/45 backdrop-blur-sm border border-white/20 rounded-2xl px-2.5 py-1.5 text-center leading-none">
+                      <div class="text-2xl font-black drop-shadow">${p.ovr}</div>
+                      <div class="text-[10px] font-black uppercase mt-0.5 text-amber-200">${escapeHtml(roleLabel)}</div>
+                      <div class="text-[10px] font-bold opacity-85 mt-0.5">#${p.number}</div>
+                    </div>
+                    <button type="button" onclick="openPlayerModal('${p.id}')" class="px-2.5 py-1 rounded-xl bg-black/55 hover:bg-black/75 border border-white/20 text-[11px] font-black backdrop-blur-sm transition">Modifica</button>
+                  </div>
+
+                  <div class="fc-card-content mt-auto space-y-2.5 pt-20">
+                    <div>
+                      <div class="font-black text-xl tracking-tight drop-shadow">${escapeHtml(p.name)}</div>
+                      <p class="text-xs text-white/90 line-clamp-2 mt-0.5 drop-shadow">"${escapeHtml(p.description || 'Giocatore di calcetto')}"</p>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-1.5 bg-black/65 backdrop-blur-md border border-white/15 rounded-2xl p-2 text-center text-[11px]">
+                      <div><span class="opacity-75 font-bold">PAC</span> <strong class="font-black text-amber-200">${p.pac}</strong></div>
+                      <div><span class="opacity-75 font-bold">SHO</span> <strong class="font-black text-amber-200">${p.sho}</strong></div>
+                      <div><span class="opacity-75 font-bold">PAS</span> <strong class="font-black text-amber-200">${p.pas}</strong></div>
+                      <div><span class="opacity-75 font-bold">DRI</span> <strong class="font-black text-amber-200">${p.dri}</strong></div>
+                      <div><span class="opacity-75 font-bold">DEF</span> <strong class="font-black text-amber-200">${p.def}</strong></div>
+                      <div><span class="opacity-75 font-bold">PHY</span> <strong class="font-black text-amber-200">${p.phy}</strong></div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] font-bold pt-1.5 border-t border-white/20 bg-black/45 backdrop-blur-sm rounded-xl px-2.5 py-1.5">
+                      <span>#${p.number} • ${escapeHtml(roleLabel)}</span>
+                      <span>⚽ ${p.goals} • 🎯 ${p.assists} • ⭐ ${Number(p.lastRating || 6.5).toFixed(1)}</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Scheda 3: Pagelle e Considerazioni
+    function renderPagelle() {
+      const canRate = canManageLeague();
+      return `
+        <div class="space-y-4">
+          <div class="bg-pitch-card border border-pitch-border rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-black text-white">Pagelle & Considerazioni Post-Match</h1>
+              <p class="text-xs sm:text-sm text-emerald-200/70">${
+                canRate
+                  ? 'Assegna il voto (4.0 - 10.0) e scrivi le considerazioni sulla prestazione di ciascun giocatore.'
+                  : 'Sola lettura per il ruolo Giocatore: solo Admin e SuperAdmin possono modificare voti e considerazioni.'
+              }</p>
+            </div>
+            <span class="px-3 py-1.5 rounded-2xl bg-[#0b1a14] border border-pitch-border text-xs font-bold text-emerald-200">${canRate ? 'Voti & Note Match' : 'Solo Lettura'}</span>
+          </div>
+
+          <div class="space-y-3">
+            ${state.players.map(p => {
+              const draft = state.draftRatings[p.id] || {};
+              const currentVote = draft.rating !== undefined ? draft.rating : (p.lastRating ?? 6.5);
+              const currentNote = draft.note !== undefined ? draft.note : (p.note ?? '');
+              return `
+                <div class="bg-pitch-card border border-pitch-border rounded-3xl p-4 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                      ${renderPlayerAvatar(p, 'w-11 h-11')}
+                      <div>
+                        <div class="font-black text-white text-sm sm:text-base">${escapeHtml(p.name)} <span class="text-pitch-neon">#${p.number}</span></div>
+                        <div class="text-xs text-emerald-300/70">${p.role}${p.role2 && p.role2 !== p.role ? ` / ${p.role2}` : ''} • OVR ${p.ovr} • Ultimo voto: <strong class="text-white">${Number(p.lastRating || 6.5).toFixed(1)}</strong></div>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                      <label class="text-xs font-bold text-emerald-200">Voto:</label>
+                      <input type="number" step="0.5" min="4" max="10" value="${Number(currentVote).toFixed(1)}" ${canRate ? `onchange="updateDraftRating('${p.id}', this.value, undefined)"` : 'disabled'} class="w-20 bg-[#0b1a14] border border-pitch-border rounded-xl px-2.5 py-1.5 text-center font-black text-pitch-neon text-sm ${canRate ? '' : 'opacity-60 cursor-not-allowed'}" />
+                      <button type="button" onclick="applyPlayerRating('${p.id}')" class="px-3.5 py-2 rounded-xl text-xs font-black transition ${canRate ? 'bg-pitch-neon text-pitch-bg hover:brightness-105' : 'bg-[#0b1a14] text-emerald-200/60 border border-pitch-border cursor-not-allowed'}">Salva Pagella</button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="block text-[11px] font-bold text-emerald-200/75 mb-1">Considerazioni sulla prestazione</label>
+                    <input type="text" value="${escapeHtml(currentNote)}" placeholder="Scrivi una considerazione tecnica o tattica sul match..." ${canRate ? `onchange="updateDraftRating('${p.id}', undefined, this.value)"` : 'readonly'} class="w-full bg-[#0b1a14] border border-pitch-border rounded-2xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-pitch-neon ${canRate ? '' : 'opacity-60 cursor-not-allowed'}" />
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Scheda 4: TOTW (Top of the Week)
+    function renderTOTW() {
+      const sorted = [...state.players]
+        .sort((a, b) => {
+          const scoreA = (Number(a.lastRating) || 6) * 10 + (Number(a.goals) || 0) * 2 + (Number(a.assists) || 0) * 1.5 + (Number(a.ovr) || 60) * 0.2;
+          const scoreB = (Number(b.lastRating) || 6) * 10 + (Number(b.goals) || 0) * 2 + (Number(b.assists) || 0) * 1.5 + (Number(b.ovr) || 60) * 0.2;
+          return scoreB - scoreA;
+        })
+        .slice(0, 5);
+
+      return `
+        <div class="space-y-4">
+          <div class="bg-pitch-card border border-pitch-border rounded-3xl p-5">
+            <h1 class="text-2xl font-black text-white">Team of the Week (TOTW)</h1>
+            <p class="text-xs sm:text-sm text-emerald-200/70">I migliori giocatori per rendimento, gol, assist e media complessiva.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            ${sorted.map((p, idx) => `
+              <div class="decicard card-totw p-4 text-white flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between">
+                  <span class="px-2 py-0.5 rounded-lg bg-pitch-neon text-pitch-bg text-[10px] font-black uppercase">#${idx + 1} TOTW</span>
+                  <span class="text-lg font-black text-pitch-neon">${p.ovr}</span>
+                </div>
+                <div class="flex flex-col items-center text-center gap-1.5">
+                  ${renderPlayerAvatar(p, 'w-14 h-14')}
+                  <div class="font-black text-base text-white">${escapeHtml(p.name)} <span class="text-xs text-pitch-neon">#${p.number}</span></div>
+                  <div class="text-[11px] font-bold text-emerald-200/80">${p.role}${p.role2 && p.role2 !== p.role ? ` / ${p.role2}` : ''} • Voto ${Number(p.lastRating || 6.5).toFixed(1)}</div>
+                </div>
+                <div class="grid grid-cols-3 gap-1 text-center text-[10px] bg-black/35 rounded-xl p-1.5 font-bold">
+                  <div>⚽ ${p.goals}</div>
+                  <div>🎯 ${p.assists}</div>
+                  <div>👑 ${p.mvp}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Scheda 5: Fanta (legato ai gol del singolo giocatore, 4 giocatori: 1 POR, 1 DIF, 1 CEN, 1 ATT)
+    function renderFanta() {
+      const selected = state.fanta.selectedIds.map(id => state.players.find(p => p.id === id)).filter(Boolean);
+      const roleCounts = ROLES.reduce((acc, r) => {
+        acc[r] = selected.filter(p => p.role === r).length;
+        return acc;
+      }, {});
+      const missingRoles = ROLES.filter(r => roleCounts[r] !== 1);
+      const isSquadComplete = selected.length === 4 && missingRoles.length === 0;
+
+      const totalFantaPoints = selected.reduce((sum, p) => {
+        const playerPts = (Number(p.goals) || 0) * 3 + (Number(p.assists) || 0) * 1.5 + (Number(p.lastRating) || 6);
+        return sum + playerPts;
+      }, 0);
+
+      const renderMiniFantaCard = (roleSlot) => {
+        const player = selected.find(p => p.role === roleSlot);
+        if (!player) {
+          return `
+            <div class="border-2 border-dashed border-pitch-border/80 bg-[#08130e]/70 rounded-2xl p-4 min-h-[250px] flex flex-col items-center justify-center text-center gap-1.5">
+              <span class="px-2.5 py-0.5 rounded-lg bg-pitch-card border border-pitch-border text-[11px] font-black text-emerald-300/80">${roleSlot}</span>
+              <span class="text-xs font-bold text-emerald-200/55">Slot ${roleSlot} vuoto</span>
+              <span class="text-[11px] text-emerald-300/40">Seleziona 1 ${roleSlot} sotto</span>
+            </div>
+          `;
+        }
+
+        const tier = getCardTierClass(player);
+        const safePhoto = sanitizeMapsUrl(player.photoUrl || '');
+        const bgKit = player.kit || (player.team === 'white' ? '#f8fafc' : '#16a34a');
+        const initials = escapeHtml((player.name || '?').slice(0, 2).toUpperCase());
+        const indivPts = (Number(player.goals) || 0) * 3 + (Number(player.assists) || 0) * 1.5 + (Number(player.lastRating) || 6);
+
+        return `
+          <div class="decicard ${tier} min-h-[250px] p-3.5 text-white flex flex-col justify-between gap-2">
+            ${safePhoto ? `
+              <img src="${escapeHtml(safePhoto)}" alt="${escapeHtml(player.name)}" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" class="absolute inset-0 w-full h-full object-cover object-top z-0" />
+              <div style="display:none; background:${escapeHtml(bgKit)}" class="absolute inset-0 items-center justify-center text-5xl font-black text-slate-950/35 z-0 select-none">${initials}</div>
+            ` : `
+              <div style="background:${escapeHtml(bgKit)}" class="absolute inset-0 flex items-center justify-center text-5xl font-black text-slate-950/30 z-0 select-none">${initials}</div>
+            `}
+            <div class="absolute inset-0 bg-gradient-to-b from-black/55 via-black/15 to-black/90 z-10 pointer-events-none"></div>
+
+            <div class="fc-card-content flex items-start justify-between gap-1.5">
+              <div class="bg-black/50 backdrop-blur-sm border border-white/20 rounded-xl px-2 py-1 text-center leading-none">
+                <div class="text-lg font-black">${player.ovr}</div>
+                <div class="text-[10px] font-black uppercase text-amber-200">${roleSlot}</div>
+              </div>
+              <button type="button" onclick="toggleFantaPlayer('${player.id}')" class="px-2 py-1 rounded-lg bg-black/60 hover:bg-rose-600/80 border border-white/20 text-[10px] font-black transition">✕</button>
+            </div>
+
+            <div class="fc-card-content mt-auto space-y-1.5 pt-12">
+              <div class="font-black text-base tracking-tight truncate drop-shadow">${escapeHtml(player.name)} <span class="text-xs text-amber-200">#${player.number}</span></div>
+              <div class="grid grid-cols-3 gap-1 bg-black/65 backdrop-blur-md border border-white/15 rounded-xl p-1.5 text-center text-[10px] font-bold">
+                <div>⚽ ${player.goals}</div>
+                <div>🎯 ${player.assists}</div>
+                <div>⭐ ${indivPts.toFixed(1)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      return `
+        <div class="space-y-4">
+          <div class="bg-pitch-card border border-pitch-border rounded-3xl p-5 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <div class="text-[11px] uppercase font-bold text-emerald-300/70">Rosa Fanta (4)</div>
+              <div class="text-2xl font-black text-pitch-neon">${selected.length} / 4</div>
+            </div>
+            <div>
+              <div class="text-[11px] uppercase font-bold text-emerald-300/70">Ruoli (1x4)</div>
+              <div class="text-xs font-black text-white mt-1.5">
+                POR ${roleCounts.POR}/1 • DIF ${roleCounts.DIF}/1 • CEN ${roleCounts.CEN}/1 • ATT ${roleCounts.ATT}/1
+              </div>
+            </div>
+            <div>
+              <div class="text-[11px] uppercase font-bold text-emerald-300/70">Gol Quartetto</div>
+              <div class="text-2xl font-black text-amber-300">${selected.reduce((s, p) => s + (Number(p.goals) || 0), 0)}</div>
+            </div>
+            <div>
+              <div class="text-[11px] uppercase font-bold text-emerald-300/70">Punti Fanta</div>
+              <div class="text-2xl font-black text-pitch-neon">${totalFantaPoints.toFixed(1)}</div>
+            </div>
+          </div>
+
+          <div class="bg-pitch-card border ${isSquadComplete ? 'border-pitch-neon/50' : 'border-amber-400/40'} rounded-2xl px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold ${isSquadComplete ? 'text-pitch-neon' : 'text-amber-300'}">
+              ${isSquadComplete
+                ? '✓ Squadra Fanta completa (1 POR, 1 DIF, 1 CEN, 1 ATT)'
+                : `Completa la squadra con 4 giocatori, uno per ruolo (mancano o in eccesso: ${missingRoles.join(', ') || '4 giocatori totali'})`}
+            </span>
+            <span class="text-emerald-200/70 font-semibold">Nessun credito richiesto</span>
+          </div>
+
+          <div class="pitch-field rounded-3xl p-4 sm:p-5 space-y-3">
+            <div class="pitch-line-center"></div>
+            <div class="pitch-circle"></div>
+            <div class="relative z-10 flex items-center justify-between">
+              <h2 class="text-sm sm:text-base font-black text-white">Formazione Fanta (4 Carte)</h2>
+              <span class="text-[11px] font-bold text-pitch-neon">1 POR • 1 DIF • 1 CEN • 1 ATT</span>
+            </div>
+            <div class="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              ${ROLES.map(r => renderMiniFantaCard(r)).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${state.players.map(p => {
+              const isSel = state.fanta.selectedIds.includes(p.id);
+              const indivPts = (Number(p.goals) || 0) * 3 + (Number(p.assists) || 0) * 1.5 + (Number(p.lastRating) || 6);
+              return `
+                <div class="bg-pitch-card border ${isSel ? 'border-pitch-neon' : 'border-pitch-border'} rounded-2xl p-4 flex flex-col justify-between gap-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                      ${renderPlayerAvatar(p, 'w-10 h-10')}
+                      <div>
+                        <div class="font-black text-white text-sm">${escapeHtml(p.name)} <span class="text-xs text-pitch-neon">#${p.number}</span></div>
+                        <div class="text-[11px] text-emerald-300/75">${p.role} • Gol individuali: <strong class="text-white">${p.goals}</strong></div>
+                      </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-xl bg-[#0b1a14] border border-pitch-border text-xs font-black text-pitch-neon">${p.role}</span>
+                  </div>
+
+                  <div class="flex items-center justify-between text-xs bg-[#0b1a14] rounded-xl px-3 py-2">
+                    <span class="text-emerald-200/75">Punti giocatore: <strong class="text-pitch-neon">${indivPts.toFixed(1)}</strong></span>
+                  </div>
+
+                  <button type="button" onclick="toggleFantaPlayer('${p.id}')" class="w-full py-2 rounded-xl text-xs font-black transition ${isSel ? 'bg-rose-500/20 text-rose-200 border border-rose-500/40' : 'bg-pitch-neon text-pitch-bg hover:brightness-105'}">
+                    ${isSel ? 'Rimuovi dalla squadra' : `+ Schiera (${p.role})`}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Scheda 6: Cassa (Quote campo + Spese aggiuntive)
+    function renderCassa() {
+      const presentPlayers = state.players.filter(p => p.status === 'present');
+      const payersCount = Math.max(1, presentPlayers.length);
+      const fieldCost = Number(state.match.fieldCost) || 0;
+      const expensesTotal = (state.match.expenses || []).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const grandTotal = fieldCost + expensesTotal;
+      const perPerson = grandTotal / payersCount;
+      const collected = presentPlayers.reduce((s, p) => s + (p.paid ? perPerson : 0), 0);
+
+      if (!canManageLeague()) {
+        const myPlayer =
+          state.players.find(p => p.id === state.auth.linkedPlayerId) ||
+          state.players[0] ||
+          null;
+        const isPaid = Boolean(myPlayer?.paid);
+
+        return `
+          <div class="space-y-4 max-w-2xl mx-auto">
+            <div class="bg-pitch-card border border-pitch-border rounded-3xl p-5 space-y-1">
+              <h1 class="text-2xl font-black text-white">Cassa Partita</h1>
+              <p class="text-xs sm:text-sm text-emerald-200/70">Riepilogo del totale campo e della tua quota personale.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="bg-pitch-card border border-pitch-border rounded-3xl p-5 space-y-1">
+                <div class="text-[11px] uppercase font-bold text-emerald-300/70">Totale del Campo</div>
+                <div class="text-3xl font-black text-white">€ ${fieldCost.toFixed(2)}</div>
+              </div>
+
+              <div class="bg-pitch-card border border-pitch-border rounded-3xl p-5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] uppercase font-bold text-emerald-300/70">La Tua Quota (${myPlayer ? escapeHtml(myPlayer.name) : 'Giocatore'})</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black border ${
+                    isPaid
+                      ? 'bg-pitch-neon/15 text-pitch-neon border-pitch-neon/40'
+                      : 'bg-amber-400/15 text-amber-300 border-amber-400/40'
+                  }">
+                    ${isPaid ? 'Pagato' : 'Da pagare'}
+                  </span>
+                </div>
+                <div class="text-3xl font-black text-pitch-neon">€ ${perPerson.toFixed(2)}</div>
+                <p class="text-xs font-bold ${isPaid ? 'text-emerald-200/80' : 'text-amber-300'}">
+                  ${isPaid ? 'La tua quota risulta segnata come pagata.' : 'La tua quota risulta ancora da pagare.'}
+                </p>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-4">
+          <div class="bg-pitch-card border border-pitch-border rounded-3xl p-5 grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <div class="text-[11px] uppercase font-bold text-emerald-300/70">Costo Campo</div>
+              <div class="flex items-center gap-1 mt-1">
+                <span class="text-lg font-black text-white">€</span>
+                <input type="number" min="0" value="${fieldCost}" onchange="updateMatchField('fieldCost', this.value)" class="w-24 bg-[#0b1a14] border border-pitch-border rounded-xl px-2.5 py-1 text-lg font-black text-pitch-neon" />
+              </div>
+            </div>
+            <div>
+              <div class="text-[11px] uppercase font-bold text-emerald-300/70">Spese Extra</div>
+              <div class="text-2xl font-black text-amber-300 mt-1">€ ${expensesTotal.toFixed(2)}</div>
+            </div>
+            <div>
+              <div class="text-[11px] uppercase font-bold text-emerald-300/70">Quota a Testa (${payersCount})</div>
+              <div class="text-2xl font-black text-white mt-1">€ ${perPerson.toFixed(2)}</div>
+            </div>
+            <div>
+              <div class="text-[11px] uppercase font-bold text-emerald-300/70">Raccolto / Totale</div>
+              <div class="text-2xl font-black text-pitch-neon mt-1">€ ${collected.toFixed(2)} <span class="text-xs text-emerald-200/70">/ € ${grandTotal.toFixed(2)}</span></div>
+            </div>
+          </div>
+
+          <div class="bg-pitch-card border border-pitch-border rounded-3xl p-4 space-y-3">
+            <div class="text-xs font-black uppercase tracking-wider text-emerald-200">Spese Aggiuntive Match</div>
+            <form onsubmit="addExpenseItem(event)" class="flex flex-wrap gap-2 text-xs">
+              <input name="expLabel" type="text" placeholder="Descrizione spesa (es. Acqua, Arbitro, Pallone...)" class="flex-1 min-w-[180px] bg-[#0b1a14] border border-pitch-border rounded-xl px-3 py-2 text-white" />
+              <input name="expAmount" type="number" step="0.5" min="0.5" placeholder="Importo €" class="w-28 bg-[#0b1a14] border border-pitch-border rounded-xl px-3 py-2 text-white font-bold" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-pitch-neon text-pitch-bg font-black hover:brightness-105">+ Aggiungi Spesa</button>
+            </form>
+            ${(state.match.expenses || []).length ? `
+              <div class="flex flex-wrap gap-2">
+                ${state.match.expenses.map(e => `
+                  <div class="inline-flex items-center gap-2 bg-[#0b1a14] border border-pitch-border rounded-xl px-3 py-1.5 text-xs">
+                    <span class="font-bold text-white">${escapeHtml(e.label)}</span>
+                    <span class="text-amber-300 font-black">€ ${Number(e.amount).toFixed(2)}</span>
+                    <button type="button" onclick="removeExpenseItem('${e.id}')" class="text-rose-400 hover:text-rose-200 font-black">✕</button>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<p class="text-xs text-emerald-300/60">Nessuna spesa extra registrata.</p>`}
+          </div>
+
+          <div class="space-y-2">
+            ${state.players.map(p => `
+              <div class="bg-pitch-card border border-pitch-border rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  ${renderPlayerAvatar(p, 'w-10 h-10')}
+                  <div>
+                    <div class="font-black text-white text-sm">${escapeHtml(p.name)} <span class="text-xs text-pitch-neon">#${p.number}</span></div>
+                    <div class="text-xs text-emerald-300/75">Stato: ${p.status === 'present' ? 'Presente' : p.status === 'maybe' ? 'Forse' : 'Assente'} • Quota: <strong class="text-white">€ ${perPerson.toFixed(2)}</strong></div>
+                  </div>
+                </div>
+                <button type="button" onclick="togglePlayerPaid('${p.id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-black border transition ${p.paid ? 'bg-pitch-neon text-pitch-bg border-pitch-neon' : 'bg-[#0b1a14] text-amber-300 border-amber-400/40'}">
+                  ${p.paid ? '✓ Pagato' : 'Da pagare'}
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Scheda 7: Fine Partita (Solo Admin e SuperAdmin)
+    function renderFinePartita() {
+      if (!canManageLeague()) {
+        return `
+          <div class="max-w-xl mx-auto bg-pitch-card border border-rose-500/40 rounded-3xl p-6 text-center space-y-2">
+            <div class="text-3xl">🔒</div>
+            <h1 class="text-xl font-black text-white">Accesso riservato</h1>
+            <p class="text-xs text-emerald-200/75">La sezione <strong>Fine Partita</strong> è visibile e modificabile solo da Admin e SuperAdmin.</p>
+          </div>
+        `;
+      }
+
+      const presentPlayers = state.players.filter(p => p.status !== 'absent');
+      const totalGoalsDraft = presentPlayers.reduce((sum, p) => {
+        const d = state.matchStatsDraft[p.id] || {};
+        return sum + (Number(d.goals) || 0);
+      }, 0);
+      const totalAssistsDraft = presentPlayers.reduce((sum, p) => {
+        const d = state.matchStatsDraft[p.id] || {};
+        return sum + (Number(d.assists) || 0);
+      }, 0);
+      const totalMvpDraft = presentPlayers.reduce((sum, p) => {
+        const d = state.matchStatsDraft[p.id] || {};
+        return sum + (d.mvp ? 1 : 0);
+      }, 0);
+
+      const renderStepper = (playerId, field, value, label, accent = 'text-white') => `
+        <div class="bg-[#0b1a14] border border-pitch-border rounded-2xl p-2 flex flex-col items-center gap-1 min-w-[78px]">
+          <span class="text-[10px] font-black uppercase text-emerald-300/70">${label}</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="adjustMatchStatDraft('${playerId}', '${field}', -1)" class="w-6 h-6 rounded-lg bg-pitch-card hover:bg-pitch-cardHover border border-pitch-border text-xs font-black text-emerald-200">-</button>
+            <span class="w-6 text-center text-sm font-black ${accent}">${Number(value) || 0}</span>
+            <button type="button" onclick="adjustMatchStatDraft('${playerId}', '${field}', 1)" class="w-6 h-6 rounded-lg bg-pitch-neon/20 hover:bg-pitch-neon/30 border border-pitch-neon/40 text-xs font-black text-pitch-neon">+</button>
+          </div>
+        </div>
+      `;
+
+      return `
+        <div class="space-y-4">
+          <div class="bg-pitch-card border border-pitch-border rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 class="text-2xl font-black text-white">Fine Partita — Registra Statistiche</h1>
+              <p class="text-xs sm:text-sm text-emerald-200/70">Aggiungi gol, assist, gol subiti (POR), clean sheet e MVP della serata per ogni giocatore e poi applica tutto alla rosa.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="resetMatchStatsDraft()" class="px-3.5 py-2 rounded-2xl bg-[#0b1a14] border border-pitch-border text-xs font-bold text-emerald-200 hover:text-white transition">Azzera bozza</button>
+              <button type="button" onclick="applyAllMatchStats()" class="px-4 py-2 rounded-2xl bg-gradient-to-r from-pitch-neon to-pitch-lime text-pitch-bg text-xs font-black shadow-neon hover:brightness-105 transition">✅ Salva e Applica a Tutti</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-pitch-card border border-pitch-border rounded-2xl p-3.5 text-center">
+              <div class="text-[10px] font-black uppercase text-emerald-300/70">Gol nella bozza</div>
+              <div class="text-2xl font-black text-pitch-neon">${totalGoalsDraft}</div>
+            </div>
+            <div class="bg-pitch-card border border-pitch-border rounded-2xl p-3.5 text-center">
+              <div class="text-[10px] font-black uppercase text-emerald-300/70">Assist nella bozza</div>
+              <div class="text-2xl font-black text-amber-300">${totalAssistsDraft}</div>
+            </div>
+            <div class="bg-pitch-card border border-pitch-border rounded-2xl p-3.5 text-center">
+              <div class="text-[10px] font-black uppercase text-emerald-300/70">MVP selezionati</div>
+              <div class="text-2xl font-black text-white">${totalMvpDraft}</div>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            ${presentPlayers.map(p => {
+              const d = state.matchStatsDraft[p.id] || { goals: 0, assists: 0, gc: 0, cs: 0, mvp: false };
+              const isGreen = p.team === 'green';
+              return `
+                <div class="bg-pitch-card border border-pitch-border rounded-3xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    ${renderPlayerAvatar(p, 'w-11 h-11')}
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="font-black text-white text-sm sm:text-base">${escapeHtml(p.name)}</span>
+                        <span class="text-xs font-extrabold text-pitch-neon">#${p.number}</span>
+                        <span class="text-[10px] font-black px-2 py-0.5 rounded-lg border ${isGreen ? 'bg-emerald-950 text-pitch-neon border-pitch-neon/40' : 'bg-slate-100 text-slate-900 border-white'}">${isGreen ? 'Verdi' : 'Bianchi'}</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-[#0b1a14] border border-pitch-border text-emerald-200">${escapeHtml(p.role)}</span>
+                      </div>
+                      <div class="text-[11px] text-emerald-300/65 mt-0.5">
+                        Totali attuali: ⚽ ${p.goals} • 🎯 ${p.assists} • 👑 ${p.mvp} • PJ ${p.pj || 0}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${renderStepper(p.id, 'goals', d.goals, '⚽ Gol', 'text-pitch-neon')}
+                    ${renderStepper(p.id, 'assists', d.assists, '🎯 Assist', 'text-amber-300')}
+                    ${renderStepper(p.id, 'gc', d.gc, '🧤 Subiti', 'text-rose-300')}
+                    ${renderStepper(p.id, 'cs', d.cs, '🛡 CS', 'text-sky-300')}
+                    <button type="button" onclick="toggleMatchMvpDraft('${p.id}')" class="px-3 py-3 rounded-2xl border text-xs font-black transition ${d.mvp ? 'bg-amber-400 text-black border-amber-300' : 'bg-[#0b1a14] text-emerald-200 border-pitch-border hover:text-white'}">
+                      ${d.mvp ? '👑 MVP' : 'MVP'}
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderApp() {
+      renderTopAndNav();
+      const mainEl = document.getElementById('app-content');
+      if (!mainEl) return;
+
+      if (state.showWelcomeGate) {
+        mainEl.innerHTML = renderWelcomeGate();
+        return;
+      }
+
+      switch (state.activeTab) {
+        case 'carte':
+          mainEl.innerHTML = renderCarte();
+          break;
+        case 'pagelle':
+          mainEl.innerHTML = renderPagelle();
+          break;
+        case 'totw':
+          mainEl.innerHTML = renderTOTW();
+          break;
+        case 'fanta':
+          mainEl.innerHTML = renderFanta();
+          break;
+        case 'cassa':
+          mainEl.innerHTML = renderCassa();
+          break;
+        case 'finepartita':
+          mainEl.innerHTML = renderFinePartita();
+          break;
+        case 'partita':
+        default:
+          mainEl.innerHTML = renderPartita();
+          break;
+      }
+    }
+
+    // Calcolo medie e squadre attive (escludendo gli assenti)
+    function getTeamAverages() {
+      const activePlayers = state.players.filter(p => p.status !== 'absent');
+      const green = activePlayers.filter(p => p.team === 'green');
+      const white = activePlayers.filter(p => p.team === 'white');
+
+      const avg = (list) => {
+        if (!list.length) return 60;
+        const sum = list.reduce((acc, p) => acc + (Number(p.ovr) || 60), 0);
+        return Math.round(sum / list.length);
+      };
+
+      return {
+        green,
+        white,
+        avgGreen: avg(green),
+        avgWhite: avg(white)
+      };
+    }
+
+    // Avatar giocatore con foto o iniziali/kit
+    function renderPlayerAvatar(player, sizeClass = 'w-11 h-11') {
+      const safePhoto = sanitizeMapsUrl(player.photoUrl || '');
+      if (safePhoto) {
+        return `<img src="${escapeHtml(safePhoto)}" alt="${escapeHtml(player.name)}" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';" class="${sizeClass} rounded-2xl object-cover border border-white/20 shrink-0" />
+        <div style="display:none; background:${escapeHtml(player.kit || '#16a34a')}" class="${sizeClass} rounded-2xl items-center justify-center font-black text-xs text-slate-950 border border-white/25 shrink-0">${escapeHtml((player.name || '?').slice(0, 2).toUpperCase())}</div>`;
+      }
+      const bg = player.kit || (player.team === 'white' ? '#f8fafc' : '#16a34a');
+      const textTone = bg.toLowerCase() === '#f8fafc' || bg.toLowerCase() === '#ffffff' ? 'text-slate-900' : 'text-white';
+      const initials = escapeHtml((player.name || '?').slice(0, 2).toUpperCase());
+      return `<div style="background:${escapeHtml(bg)}" class="${sizeClass} rounded-2xl flex items-center justify-center font-black text-xs ${textTone} border border-white/25 shrink-0">${initials}</div>`;
+    }
+
+    // Classe stile carta (Bronzo / Argento / Oro / FC Hero / FC Neon / FC Crimson / Automatico)
+    function getCardTierClass(player) {
+      if (player.cardStyle === 'bronze') return 'card-bronze';
+      if (player.cardStyle === 'silver') return 'card-silver';
+      if (player.cardStyle === 'gold') return 'card-gold';
+      if (player.cardStyle === 'fc_hero') return 'card-fc-hero';
+      if (player.cardStyle === 'fc_neon') return 'card-fc-neon';
+      if (player.cardStyle === 'fc_crimson') return 'card-fc-crimson';
+      const ovr = Number(player.ovr) || 60;
+      if (ovr >= 75) return 'card-gold';
+      if (ovr >= 68) return 'card-silver';
+      return 'card-bronze';
+    }
+
+    // Navigazione e stato partita
+    window.switchTab = function(tabId) {
+      if (tabId === 'finepartita' && !canManageLeague()) {
+        notifyPermissionDenied('La sezione Fine Partita è riservata ad Admin e SuperAdmin');
+        return;
+      }
+      state.activeTab = tabId;
+      saveState();
+      renderApp();
+    };
+
+    window.setPartitaSubView = function(subView) {
+      state.partitaSubView = subView === 'campo' ? 'campo' : 'convocati';
+      saveState();
+      renderApp();
+    };
+
+    window.updateMatchField = function(field, value) {
+      if (!canManageLeague()) {
+        notifyPermissionDenied('Solo Admin o SuperAdmin possono modificare i dettagli della partita');
+        renderApp();
+        return;
+      }
+      if (field === 'calendarDate') {
+        state.match.calendarDate = String(value || getDefaultCalendarISO());
+        state.match.date = formatItalianDateFromISO(state.match.calendarDate);
+      } else if (field === 'format') {
+        const fmt = Number(value) || 5;
+        state.match.format = fmt;
+        const list = FORMATIONS[fmt] || FORMATIONS[5];
+        if (!list.some(f => f.id === state.match.formationGreen)) {
+          state.match.formationGreen = list[0].id;
+        }
+        if (!list.some(f => f.id === state.match.formationWhite)) {
+          state.match.formationWhite = list[1]?.id || list[0].id;
+        }
+      } else if (field === 'mapsUrl') {
+        state.match.mapsUrl = sanitizeMapsUrl(value);
+      } else if (field === 'fieldCost') {
+        state.match.fieldCost = Math.max(0, Number(value) || 0);
+      } else {
+        state.match[field] = String(value ?? '');
+      }
+      saveState();
+      renderApp();
+      showToast('Partita aggiornata');
+    };
+
+    window.setTeamFormation = function(team, formationId) {
+      if (!canManageLeague()) {
+        notifyPermissionDenied('Solo Admin o SuperAdmin possono cambiare i moduli');
+        return;
+      }
+      if (team === 'green') {
+        state.match.formationGreen = formationId;
+      } else {
+        state.match.formationWhite = formationId;
+      }
+      saveState();
+      renderApp();
+    };
+
+    window.balanceTeams = function() {
+      if (!canManageLeague()) {
+        notifyPermissionDenied('Solo Admin o SuperAdmin possono bilanciare automaticamente le squadre');
+        return;
+      }
+      const eligible = [...state.players]
+        .filter(p => p.status !== 'absent')
+        .sort((a, b) => (Number(b.ovr) || 60) - (Number(a.ovr) || 60));
+
+      let sumG = 0;
+      let sumW = 0;
+      let cntG = 0;
+      let cntW = 0;
+
+      eligible.forEach(p => {
+        const ovr = Number(p.ovr) || 60;
+        if (cntG < cntW || (cntG === cntW && sumG <= sumW)) {
+          p.team = 'green';
+          p.kit = '#16a34a';
+          sumG += ovr;
+          cntG += 1;
+        } else {
+          p.team = 'white';
+          p.kit = '#f8fafc';
+          sumW += ovr;
+          cntW += 1;
+        }
+      });
+
+      saveState();
+      renderApp();
+      showToast('Squadre bilanciate in base all’OVR!');
+    };
+
+    window.setPlayerStatus = function(playerId, status) {
+      if (!canEditPlayer(playerId)) {
+        notifyPermissionDenied('Puoi modificare la presenza solo del tuo giocatore');
+        return;
+      }
+      const p = state.players.find(item => item.id === playerId);
+      if (!p) return;
+      p.status = ['present', 'maybe', 'absent'].includes(status) ? status : 'present';
+      saveState();
+      renderApp();
+    };
+
+    window.togglePlayerTeam = function(playerId) {
+      if (!canManageLeague()) {
+        notifyPermissionDenied('Solo Admin o SuperAdmin possono cambiare la squadra di un giocatore');
+        return;
+      }
+      const p = state.players.find(item => item.id === playerId);
+      if (!p) return;
+      p.team = p.team === 'green' ? 'white' : 'green';
+      p.kit = p.team === 'green' ? '#16a34a' : '#f8fafc';
+      saveState();
+      renderApp();
+    };
+
+    window.handleQuickAddPlayer = function(event) {
+      event.preventDefault();
+      if (!canManageLeague()) {
+        notifyPermissionDenied('Solo Admin o SuperAdmin possono aggiungere giocatori alla rosa');
+        return;
+      }
+      const f = event.target;
+      const name = (f.qName?.value || '').trim();
+      const number = Number(f.qNumber?.value || (state.players.length + 1));
+      const role = ROLES.includes(f.qRole?.value) ? f.qRole.value : 'CEN';
+      const role2 = ROLES.includes(f.qRole2?.value) && f.qRole2.value !== role ? f.qRole2.value : '';
+      const ovr = Math.min(99, Math.max(40, Number(f.qOvr?.value) || 68));
+      const description = (f.qDesc?.value || '').trim();
+      const photoUrl = sanitizeMapsUrl(f.qPhoto?.value || '');
+
+      if (!name) {
+        showToast('Inserisci il nome del giocatore', 'error');
+        return;
+      }
+      if (state.players.some(p => Number(p.number) === number)) {
+        showToast(`Numero di maglia #${number} già in uso`, 'error');
+        return;
+      }
+
+      const team = state.players.length % 2 === 0 ? 'green' : 'white';
+      state.players.push(normalizePlayer({
+        id: 'p_' + Date.now().toString(36),
+        name,
+        number,
+        role,
+        role2,
+        activeRole: role,
+        description,
+        photoUrl,
+        ovr,
+        team,
+        kit: team === 'green' ? '#16a34a' : '#f8fafc'
+      }));
+
+      f.reset();
+      saveState();
+      renderApp();
+      showToast(`${name} aggiunto alla rosa!`);
+    };
+
+    window.handleQuickPhotoFile = function(input) {
+      const file = input?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const el = document.getElementById('quick-photo-input');
+        if (el && typeof reader.result === 'string') {
+          el.value = reader.result;
+          showToast('Foto caricata dalla galleria');
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+
+    // Modale Modifica Giocatore (OVR indipendente, 1° e 2° ruolo, descrizione, stile carta, stats)
+    window.openPlayerModal = function(playerId) {
+      if (!canEditPlayer(playerId)) {
+        notifyPermissionDenied('Puoi modificare solo la tua carta giocatore');
+        return;
+      }
+      const p = state.players.find(item => item.id === playerId);
+      if (!p) return;
+
+      const modal = document.getElementById('player-modal');
+      const card = document.getElementById('player-modal-card');
+      if (!modal || !card) return;
+
+      const isAdminOrSuper = canManageLeague();
+      const previewTier = getCardTierClass(p);
+      const roleSummary = p.role2 && p.role2 !== p.role ? `${p.role} / ${p.role2}` : p.role;
+
+      card.innerHTML = `
+        <form onsubmit="savePlayerModal(event, '${p.id}')" class="space-y-4 text-xs">
+          <div class="flex items-center justify-between gap-3 border-b border-pitch-border pb-3.5">
+            <div class="flex items-center gap-3">
+              ${renderPlayerAvatar(p, 'w-12 h-12')}
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-base sm:text-lg font-black text-white">Modifica ${escapeHtml(p.name)}</h3>
+                  <span class="px-2 py-0.5 rounded-lg bg-pitch-neon/15 border border-pitch-neon/35 text-pitch-neon font-black text-[11px]">#${p.number}</span>
+                </div>
+                <p class="text-[11px] text-emerald-300/75 mt-0.5">Ruoli: <strong class="text-white">${escapeHtml(roleSummary)}</strong> • OVR <strong class="text-pitch-neon">${p.ovr}</strong></p>
+              </div>
+            </div>
+            <button type="button" onclick="closePlayerModal()" class="w-8 h-8 rounded-xl bg-[#0b1a14] border border-pitch-border text-emerald-300 hover:text-white font-black text-sm flex items-center justify-center transition">✕</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-emerald-200/80 font-bold mb-1">Nome giocatore</label>
+              <input name="mName" type="text" value="${escapeHtml(p.name)}" ${isAdminOrSuper ? '' : 'readonly'} class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3 py-2 text-white font-bold focus:outline-none focus:border-pitch-neon ${isAdminOrSuper ? '' : 'opacity-60'}" />
+            </div>
+            <div>
+              <label class="block text-emerald-200/80 font-bold mb-1">1° Ruolo</label>
+              <select name="mRole" class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3 py-2 text-white font-bold focus:outline-none focus:border-pitch-neon">
+                ${ROLES.map(r => `<option value="${r}" ${p.role === r ? 'selected' : ''}>${r}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-emerald-200/80 font-bold mb-1">2° Ruolo</label>
+              <select name="mRole2" class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3 py-2 text-white font-bold focus:outline-none focus:border-pitch-neon">
+                <option value="">Nessuno</option>
+                ${ROLES.map(r => `<option value="${r}" ${p.role2 === r ? 'selected' : ''}>${r}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-emerald-200/80 font-bold mb-1">OVR (Indipendente)</label>
+              <input name="mOvr" type="number" min="40" max="99" value="${p.ovr}" ${isAdminOrSuper ? '' : 'readonly'} class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3 py-2 text-pitch-neon font-black focus:outline-none focus:border-pitch-neon ${isAdminOrSuper ? '' : 'opacity-60'}" />
+            </div>
+            <div>
+              <label class="block text-emerald-200/80 font-bold mb-1">Stile Carta FC</label>
+              <select name="mStyle" class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3 py-2 text-white font-bold focus:outline-none focus:border-pitch-neon">
+                <option value="auto" ${p.cardStyle === 'auto' ? 'selected' : ''}>Automatico da OVR</option>
+                <option value="bronze" ${p.cardStyle === 'bronze' ? 'selected' : ''}>Bronzo</option>
+                <option value="silver" ${p.cardStyle === 'silver' ? 'selected' : ''}>Argento</option>
+                <option value="gold" ${p.cardStyle === 'gold' ? 'selected' : ''}>Oro</option>
+                <option value="fc_hero" ${p.cardStyle === 'fc_hero' ? 'selected' : ''}>FC Hero (Animata)</option>
+                <option value="fc_neon" ${p.cardStyle === 'fc_neon' ? 'selected' : ''}>FC Cyber Neon (Animata)</option>
+                <option value="fc_crimson" ${p.cardStyle === 'fc_crimson' ? 'selected' : ''}>FC Crimson Fury (Animata)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-emerald-200/80 font-bold mb-1">Presenza Match</label>
+              <select name="mStatus" class="w-full bg-[#0b1a14] border border-pitch-border rounded-xl px-3 py-2 text-white font-bold focus:outline-none focus:border-pitch-neon">
+                <option value="present" ${p.status === 'present' ? 'selected' : ''}>Presente</option>
+                <option value="maybe" ${p.status === 'maybe' ? 'selected' : ''}>Forse</option>
+                <option value="absent" ${p.status === 'absent' ? 'selected' : ''}>Assente</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bg-[#0b1a14]/90 border border-pitch-border rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-bold text-emerald-200/80">Foto Carta & Descrizione</span>
+              <span class="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase bg-pitch-card text-emerald-200 border border-pitch-border">Stile: ${escapeHtml(p.cardStyle || 'auto')}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input id="modal-photo-input" name="mPhoto" type="text" value="${escapeHtml(p.photoUrl || '')}" placeholder="URL foto o carica da galleria..." class="sm:col-span-9 bg-pitch-card border border-pitch-border rounded-xl px-3 py-2 text-white focus:outline-none focus:border-pitch-neon" />
+              <label class="sm:col-span-3 bg-pitch-card hover:bg-pitch-cardHover border border-pitch-border rounded-xl px-2.5 py-2 text-center font-bold text-emerald-200 cursor-pointer transition truncate">
+                📷 Galleria
+                <input type="file" accept="image/*" onchange="handleModalPhotoFile(this)" class="hidden" />
+              </label>
+            </div>
+            <input name="mDesc" type="text" value="${escapeHtml(p.description || '')}" placeholder="Scrivi stile di gioco, piede forte o punto di forza..." ${isAdminOrSuper ? '' : 'readonly'} class="w-full bg-pitch-card border border-pitch-border rounded-xl px-3 py-2 text-white focus:outline-none focus:border-pitch-neon ${isAdminOrSuper ? '' : 'opacity-60 cursor-not-allowed'}" />
+          </div>
+
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 bg-[#0b1a14] p-3 rounded-2xl border border-pitch-border">
+            ${['pac', 'sho', 'pas', 'dri', 'def', 'phy'].map(stat => `
+              <div>
+                <label class="block text-[10px] uppercase font-black text-emerald-300/70 mb-1">${stat}</label>
+                <input name="m_${stat}" type="number" min="30" max="99" value="${p[stat]}" ${isAdminOrSuper ? '' : 'readonly'} class="w-full bg-pitch-card border border-pitch-border rounded-lg px-2 py-1 text-center font-bold text-white focus:outline-none focus:border-pitch-neon ${isAdminOrSuper ? '' : 'opacity-60'}" />
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button type="button" onclick="closePlayerModal()" class="px-4 py-2 rounded-xl bg-[#0b1a14] border border-pitch-border text-emerald-200 font-bold hover:text-white transition">Annulla</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-pitch-neon text-pitch-bg font-black hover:brightness-105 transition">Salva Modifiche</button>
+          </div>
+        </form>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.closePlayerModal = function() {
+      const modal = document.getElementById('player-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    };
+
+    window.handleModalPhotoFile = function(input) {
+      const file = input?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const el = document.getElementById('modal-photo-input');
+        if (el && typeof reader.result === 'string') {
+          el.value = reader.result;
+          showToast('Foto caricata dalla galleria');
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.savePlayerModal = function(event, playerId) {
+      event.preventDefault();
+      const p = state.players.find(item => item.id === playerId);
+      if (!p) return;
+
+      const f = event.target;
+      const isAdminOrSuper = canManageLeague();
+      if (isAdminOrSuper) {
+        const nextName = (f.mName?.value || '').trim();
+        if (nextName) p.name = nextName;
+        p.ovr = Math.min(99, Math.max(40, Number(f.mOvr?.value) || p.ovr));
+        ['pac', 'sho', 'pas', 'dri', 'def', 'phy'].forEach(stat => {
+          p[stat] = Math.min(99, Math.max(30, Number(f[`m_${stat}`]?.value) || p[stat]));
+        });
+      }
+
+      if (ROLES.includes(f.mRole?.value)) {
+        p.role = f.mRole.value;
+        p.activeRole = f.mRole.value;
+      }
+      const nextRole2 = ROLES.includes(f.mRole2?.value) ? f.mRole2.value : '';
+      p.role2 = nextRole2 && nextRole2 !== p.role ? nextRole2 : '';
+
+      if (['auto', 'bronze', 'silver', 'gold', 'fc_hero', 'fc_neon', 'fc_crimson'].includes(f.mStyle?.value)) {
+        p.cardStyle = f.mStyle.value;
+      }
+      if (['present', 'maybe', 'absent'].includes(f.mStatus?.value)) {
+        p.status = f.mStatus.value;
+      }
+      if (f.mPhoto !== undefined) {
+        p.photoUrl = sanitizeMapsUrl(f.mPhoto.value || '');
+      }
+      if (isAdminOrSuper) {
+        p.description = (f.mDesc?.value || '').trim();
+      }
+
+      saveState();
+      closePlayerModal();
+      renderApp();
+      showToast(`Carta di ${p.name} aggiornata`);
+    };
+
+    // Rimozione giocatore con modale conferma
+    window.askDeletePlayer = function(playerId) {
+      if (!canManageLeague()) {
+        notifyPermissionDenied('Solo Admin o SuperAdmin possono rimuovere giocatori');
+        return;
+      }
+      const p = state.players.find(item => item.id === playerId);
+      if (!p) return;
+      state.pendingDeleteId = playerId;
+      const titleEl = document.getElementById('confirm-modal-title');
+      const descEl = document.getElementById('confirm-modal-desc');
+      const btnEl = document.getElementById('confirm-modal-btn');
+      const modalEl = document.getElementById('confirm-modal');
+      if (titleEl) titleEl.textContent = `Rimuovere ${p.name}?`;
+      if (descEl) descEl.textContent = `Il giocatore #${p.number} verrà rimosso dalla rosa della stanza.`;
+      if (btnEl) {
+        btnEl.onclick = () => {
+          state.players = state.players.filter(item => item.id !== state.pendingDeleteId);
+          state.pendingDeleteId = null;
+          closeConfirmModal();
+          saveState();
+          renderApp();
+          showToast('Giocatore rimosso');
+        };
+      }
+      if (modalEl) {
+        modalEl.classList.remove('hidden');
+        modalEl.classList.add('flex');
+      }
+    };
+
+    window.closeConfirmModal = function() {
+      const modalEl = document.getElementById('confirm-modal');
+      if (modalEl) {
+        modalEl.classList.add('hidden');
+        modalEl.classList.remove('flex');
+      }
+    };
+
+    // Pagelle
+    window.updateDraftRating = function(playerId, ratingVal, noteVal) {
+      if (!canManageLeague()) {
+        notifyPermissionDenied('Solo Admin o SuperAdmin possono modificare le pagelle');
+        return;
+      }
+      if (!state.draftRatings[playerId]) state.draftRatings[playerId] = {};
+      if (ratingVal !== undefined) {
+        state.draftRatings[playerId].rating = Math.min(10, Math.max(4, Number(ratingVal) || 6.5));
+      }
+      if (noteVal !== undefined) {
+        state.draftRatings[playerId].note = String(noteVal);
+      }
+    };
+
+    window.applyPlayerRating = function(playerId) {
+      if (!canManageLeague()) {
+        notifyPermissionDenied('Solo Admin o SuperAdmin possono salvare le pagelle');
+        return;
+      }
+      const p = state.players.find(item => item.id === playerId);
+      if (!p) return;
+      const draft = state.draftRatings[playerId] || {};
+      const nextRating = draft.rating !== undefined ? Number(draft.rating) : Number(p.lastRating || 6.5);
+      const nextNote = draft.note !== undefined ? String(draft.note) : String(p.note || '');
+      p.lastRating = Math.min(10, Math.max(4, nextRating));
+      p.note = nextNote;
+      saveState();
+      renderApp();
+      showToast(`Pagella salvata per ${p.name}`);
+    };
+
+    // Fanta
+    window.toggleFantaPlayer = function(playerId) {
+      const idx = state.fanta.selectedIds.indexOf(playerId);
+      if (idx >= 0) {
+        state.fanta.selectedIds.splice(idx, 1);
+        saveState();
+        renderApp();
+        return;
+      }
+
+      if (state.fanta.selectedIds.length >= 4) {
+        showToast('Puoi schierare al massimo 4 giocatori nel Fanta', 'error');
+        return;
+      }
+
+      const player = state.players.find(p => p.id === playerId);
+      if (!player) return;
+
+      const alreadyInRole = state.fanta.selectedIds
+        .map(id => state.players.find(p => p.id === id))
+        .filter(Boolean)
+        .some(p => p.role === player.role);
+
+      if (alreadyInRole) {
+        showToast(`Hai già un giocatore nel ruolo ${player.role}: serve 1 giocatore per ruolo`, 'error');
+        return;
+      }
+
+      state.fanta.selectedIds.push(playerId);
+      saveState();
+      renderApp();
+    };
+
+    window.setFantaCaptain = function(playerId) {
+      if (!state.fanta.selectedIds.includes(playerId)) return;
+      state.fanta.captainId = playerId;
+      saveState();
+      renderApp();
+      showToast('Capitano Fanta aggiornato (x2)');
+    };
+
+    // Cassa
+    window.togglePlayerPaid = function(playerId) {
+      const p = state.players.find(item => item.id === playerId);
+      if (!p) return;
+      p.paid = !p.paid;
+      saveState();
+      renderApp();
+    };
+
+    window.addExpenseItem = function(event) {
+      event.preventDefault();
+      if (!canManageLeague()) {
+        notifyPermissionDenied('Solo Admin o SuperAdmin possono aggiungere spese');
+        return;
+      }
+      const f = event.target;
+      const label = (f.expLabel?.value || '').trim();
+      const amount = Number(f.expAmount?.value || 0);
+      if (!label || amount <= 0) {
+        showToast('Inserisci descrizione e importo valido', 'error');
+        return;
+      }
+      if (!Array.isArray(state.match.expenses)) state.match.expenses = [];
+      state.match.expenses.push({
+        id: 'exp_' + Date.now().toString(36),
+        label,
+        amount
+      });
+      f.reset();
+      saveState();
+      renderApp();
+      showToast('Spesa aggiunta alla cassa');
+    };
+
+    // Fine Partita (Solo Admin e SuperAdmin)
+    function ensureMatchDraft(playerId) {
+      if (!state.matchStatsDraft[playerId]) {
+        state.matchStatsDraft[playerId] = { goals: 0, assists: 0, gc: 0, cs: 0, mvp: false };
+      }
+      return state.matchStatsDraft[playerId];
+    }
+
+    window.adjustMatchStatDraft = function(playerId, field, delta) {
+      if (!canManageLeague()) {
+        notifyPermissionDenied('Solo Admin o SuperAdmin possono registrare le statistiche di fine partita');
+        return;
+      }
+      const d = ensureMatchDraft(playerId);
+      const next = Math.max(0, (Number(d[field]) || 0) + Number(delta || 0));
+      d[field] = next;
+      renderApp();
+    };
+
+    window.toggleMatchMvpDraft = function(playerId) {
+      if (!canManageLeague()) {
+        notifyPermissionDenied('Solo Admin o SuperAdmin possono assegnare l’MVP');
+        return;
+      }
+      const d = ensureMatchDraft(playerId);
+      d.mvp = !d.mvp;
+      renderApp();
+    };
+
+    window.resetMatchStatsDraft = function() {
+      if (!canManageLeague()) return;
+      state.matchStatsDraft = {};
+      renderApp();
+      showToast('Bozza statistiche azzerata');
+    };
+
+    window.applyAllMatchStats = function() {
+      if (!canManageLeague()) {
+        notifyPermissionDenied('Solo Admin o SuperAdmin possono salvare le statistiche di fine partita');
+        return;
+      }
+      let updatedCount = 0;
+      state.players.forEach(p => {
+        if (p.status === 'absent') return;
+        const d = state.matchStatsDraft[p.id];
+        if (!d) return;
+        const g = Math.max(0, Number(d.goals) || 0);
+        const a = Math.max(0, Number(d.assists) || 0);
+        const gc = Math.max(0, Number(d.gc) || 0);
+        const cs = Math.max(0, Number(d.cs) || 0);
+        const mvpAdd = d.mvp ? 1 : 0;
+
+        if (g > 0 || a > 0 || gc > 0 || cs > 0 || mvpAdd > 0) {
+          p.goals = (Number(p.goals) || 0) + g;
+          p.assists = (Number(p.assists) || 0) + a;
+          p.gc = (Number(p.gc) || 0) + gc;
+          p.cs = (Number(p.cs) || 0) + cs;
+          p.mvp = (Number(p.mvp) || 0) + mvpAdd;
+          p.pj = (Number(p.pj) || 0) + 1;
+          updatedCount += 1;
+        }
+      });
+      state.matchStatsDraft = {};
+      saveState();
+      renderApp();
+      showToast(updatedCount > 0 ? `Statistiche salvate per ${updatedCount} giocatori!` : 'Nessuna nuova statistica da sommare');
+    };
+
+    window.removeExpenseItem = function(expId) {
+      if (!canManageLeague()) {
+        notifyPermissionDenied('Solo Admin o SuperAdmin possono rimuovere spese');
+        return;
+      }
+      state.match.expenses = (state.match.expenses || []).filter(e => e.id !== expId);
+      saveState();
+      renderApp();
+      showToast('Spesa rimossa');
+    };
+
+    // Utilità profilo e reset
+    window.setLinkedPlayer = function(playerId) {
+      state.auth.linkedPlayerId = playerId;
+      saveState();
+      renderApp();
+    };
+
+    window.createPlayerCharacterModal = function() {
+      state.showWelcomeGate = true;
+      state.welcomeMode = 'player';
+      state.playerAuthMode = 'register';
+      saveState();
+      renderApp();
+    };
+
+    window.superAdminCreateAdminAccount = function() {
+      if (state.auth.role !== 'superadmin') return;
+      const username = prompt('Nome utente nuovo Admin:');
+      if (!username || !username.trim()) return;
+      const password = prompt('Password nuovo Admin (min 4 caratteri):');
+      if (!password || password.length < 4) {
+        showToast('Password troppo corta (min 4 caratteri)', 'error');
+        return;
+      }
+      const cleanUser = username.trim();
+      const existing = state.auth.adminAccounts.find(a => a.username.toLowerCase() === cleanUser.toLowerCase());
+      if (existing) {
+        existing.password = password;
+        showToast(`Password aggiornata per Admin ${cleanUser}`);
+      } else {
+        state.auth.adminAccounts.push({
+          id: 'adm_' + Date.now().toString(36),
+          username: cleanUser,
+          password
+        });
+        showToast(`Account Admin ${cleanUser} creato`);
+      }
+      saveState();
+      renderApp();
+    };
+
+    window.superAdminDeleteAdminAccount = function(accId) {
+      if (state.auth.role !== 'superadmin') return;
+      state.auth.adminAccounts = state.auth.adminAccounts.filter(a => a.id !== accId);
+      saveState();
+      renderApp();
+      showToast('Account Admin rimosso');
+    };
+
+    window.resetDemoData = function() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (_) {}
+      window.location.reload();
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadInitialState();
+      renderApp();
+      connectCloudSync(null, true);
+    });
+
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      loadInitialState();
+      renderApp();
+      connectCloudSync(null, true);
+    }
+  </script>
+</body>
+</html>
